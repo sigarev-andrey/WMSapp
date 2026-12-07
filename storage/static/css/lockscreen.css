@@ -1,0 +1,76 @@
+/* The native modal layer also covers Bootstrap modals and offcanvas menus. */
+html.wms-request-pending { overflow: hidden; }
+
+dialog.wms-lockscreen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #132c38;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: center;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+dialog.wms-lockscreen[open] { display: grid; place-items: center; }
+dialog.wms-lockscreen::backdrop { background: rgb(243 245 243 / 94%); }
+.wms-lockscreen-content { width: 100%; max-width: 360px; }
+.wms-lockscreen-spinner {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 24px;
+  border: 3px solid #dce9e1;
+  border-top-color: #266c60;
+  border-right-color: #266c60;
+  border-radius: 50%;
+  animation: wms-lockscreen-spin 1s linear infinite;
+  box-sizing: border-box;
+}
+.wms-lockscreen-content h2 { margin: 0; font-size: 1.25rem; line-height: 1.4; font-weight: 650; }
+.wms-lockscreen-content p { margin: 10px 0 0; color: #60717a; font-size: .9375rem; line-height: 1.5; }
+.wms-request-notice {
+  position: fixed;
+  z-index: 2000;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: calc(100% - 32px);
+  max-width: 560px;
+  padding: 16px;
+  border: 1px solid #e4c894;
+  border-radius: 12px;
+  background: #fff7e8;
+  color: #654415;
+  font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+}
+.wms-request-notice[hidden] { display: none; }
+.wms-request-notice p { margin: 0; flex: 1; overflow-wrap: anywhere; }
+.wms-request-notice button {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #e4c894;
+  border-radius: 8px;
+  background: #fff;
+  color: #654415;
+  font: inherit;
+  cursor: pointer;
+}
+@keyframes wms-lockscreen-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wms-lockscreen-spinner { animation: none; }
+}

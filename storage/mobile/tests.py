@@ -317,8 +317,25 @@ class MobileTests(TestCase):
         self.assertTrue(response.content.startswith(bytes.fromhex('D0CF11E0')))
 
     def test_report_form_allows_multiple_downloads(self):
-        response = self.client.get('/mobile/reports/stock/')
-        self.assertNotContains(response, 'data-submit-form')
+        for path in ('/mobile/reports/stock/', '/mobile/reports/contract/',
+                     '/reports/report-common/', '/reports/report-by-contract/'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, 'data-no-lock')
+                self.assertNotContains(response, 'data-submit-form')
+
+    def test_request_lock_is_available_in_both_interfaces_and_login(self):
+        for path in ('/mobile/', '/storage/'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, 'scripts/lockscreen.js', count=1)
+                self.assertContains(response, 'css/lockscreen.css', count=1)
+        self.client.logout()
+        for path in ('/mobile/login/', '/login/'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, 'scripts/lockscreen.js', count=1)
+                self.assertContains(response, 'css/lockscreen.css', count=1)
 
     def test_csrf_is_required_for_writes_and_logout(self):
         client = Client(enforce_csrf_checks=True)

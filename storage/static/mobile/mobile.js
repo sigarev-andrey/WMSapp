@@ -1,21 +1,4 @@
 // Progressive enhancement only: navigation, filters and forms also work without JS.
-document.querySelectorAll('[data-submit-form]').forEach((form) => {
-  form.addEventListener('submit', () => {
-    form.querySelectorAll('button[type="submit"]').forEach((button) => {
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-    });
-  });
-});
-
-// Re-enable controls when returning through the browser's back/forward cache.
-window.addEventListener('pageshow', () => {
-  document.querySelectorAll('button[aria-busy="true"]').forEach((button) => {
-    button.disabled = false;
-    button.removeAttribute('aria-busy');
-  });
-});
-
 const searchPanel = document.querySelector('[data-item-search]');
 const itemSelect = document.querySelector('select[name="item"]');
 if (searchPanel && itemSelect) {

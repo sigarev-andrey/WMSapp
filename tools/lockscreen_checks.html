@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверки блокировки WMS</title>
+<link rel="stylesheet" href="/static/css/lockscreen.css">
+<script src="https://code.jquery.com/jquery-3.7.0.min.js" defer></script>
+<script src="/static/scripts/lockscreen.js" defer></script>
+<style>
+  body { max-width: 800px; margin: 32px auto; padding: 0 20px; font: 16px/1.5 system-ui; color: #132c38; background: #f3f5f3; }
+  button, input { padding: 12px; margin: 4px; font: inherit; }
+  .fixtures { margin-top: 24px; padding: 16px; border: 1px solid #cedbd5; }
+  .pass { color: #266c60; } .fail { color: #a31e1e; }
+</style>
+<h1>Блокировка запросов</h1>
+<p>Локальные проверки в настоящем браузере, с реальными AJAX и таймерами. Занимают около 50 секунд.</p>
+<button id="run" type="button">Запустить проверки</button>
+<button id="preview" type="button">Показать блокировку (12 с)</button>
+<p id="summary" role="status">Готово к проверке</p>
+<ol id="results"></ol>
+<div class="fixtures">
+  <form id="form" action="/mobile/supplies/add/" method="post">
+    <label>Название <input name="name" value="Поставка" required></label>
+    <input name="csrfmiddlewaretoken" type="hidden" value="test-token">
+    <input name="method" type="hidden" value="payload-method">
+    <input name="target" type="hidden" value="payload-target">
+    <button name="action" value="save">Сохранить</button>
+  </form>
+  <a id="link" href="/mobile/">Ссылка на склад</a>
+</div>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const dialog = document.querySelector('#wms-lockscreen');
+  const form = document.querySelector('#form');
+  const button = form.querySelector('button');
+  const input = form.querySelector('[name=name]');
+  const link = document.querySelector('#link');
+  const run = document.querySelector('#run');
+  const summary = document.querySelector('#summary');
+  const results = document.querySelector('#results');
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const reset = () => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  const assert = (condition, message) => { if (!condition) throw Error(message); };
+  if (!dialog || !window.jQuery) {
+    summary.textContent = 'Ошибка: не загружен lockscreen.js или jQuery.';
+    run.disabled = true;
+    return;
+  }
+  let submissions = [];
+  // Observe AFTER production handlers; prevent real navigation in this fixture only.
+  const observe = event => {
+    submissions.push({ blocked: event.defaultPrevented || !!(event.isDefaultPrevented && event.isDefaultPrevented()), open: dialog.open });
+    event.preventDefault();
+  };
+  window.addEventListener('submit', observe);
+  $(window).on('submit.checks', event => { if (!event.originalEvent) observe(event); });
+  window.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault(); });
+  document.querySelector('#preview').onclick = () => $.get('/__checks/ping/?delay=12');
+
+  run.onclick = async () => {
+    run.disabled = true;
+    results.replaceChildren();
+    summary.textContent = 'Проверки выполняются…';
+    let passed = 0, failed = 0;
+    const check = async (name, action) => {
+      reset();
+      submissions = [];
+      try {
+        await action();
+        const row = document.createElement('li');
+        row.className = 'pass';
+        row.textContent = 'PASS: ' + name;
+        results.append(row);
+        passed++;
+      } catch (error) {
+        const row = document.createElement('li');
+        row.className = 'fail';
+        row.textContent = 'FAIL: ' + name + ' — ' + error.message;
+        results.append(row);
+        failed++;
+      } finally {
+        reset();
+        input.value = 'Поставка';
+        form.removeAttribute('data-no-lock');
+        button.removeAttribute('formtarget');
+        link.removeAttribute('download');
+        link.href = '/mobile/';
+      }
+    };
+    await check('Нативная валидация не включает блокировку', () => {
+      input.value = '';
+      form.requestSubmit(button);
+      assert(!dialog.open && !submissions.length, 'Invalid form was submitted');
+    });
+    await check('Валидация приложения не включает блокировку', () => {
+      form.addEventListener('submit', event => event.preventDefault(), { once: true });
+      form.requestSubmit(button);
+      assert(!dialog.open, 'Cancelled submit locked the page');
+      $(form).one('submit', event => event.preventDefault());
+      $(form).trigger('submit');
+      assert(!dialog.open, 'Cancelled jQuery submit locked the page');
+    });
+    await check('POST блокирует экран и сохраняет все значения формы', () => {
+      form.requestSubmit(button);
+      assert(dialog.open && !submissions[0].blocked, 'First submit blocked');
+      const data = new FormData(form, button);
+      assert(data.get('name') === 'Поставка' && data.get('csrfmiddlewaretoken') === 'test-token' && data.get('action') === 'save', 'Payload changed');
+      assert(data.get('method') === 'payload-method' && data.get('target') === 'payload-target', 'Named controls changed');
+      assert(!button.disabled && !input.disabled, 'Form controls disabled');
+      assert(dialog.textContent.includes('Сохраняем поставку'), 'Wrong message');
+    });
+    await check('Повторная отправка отклоняется', () => {
+      form.requestSubmit(button);
+      form.requestSubmit(button);
+      assert(!submissions[0].blocked && submissions[1].blocked, 'Duplicate accepted');
+    });
+    await check('Фокус не уходит на форму, Escape не снимает блокировку', () => {
+      button.focus();
+      form.requestSubmit(button);
+      input.focus();
+      assert(document.activeElement === dialog || dialog.contains(document.activeElement), 'Focus escaped');
+      assert(!dialog.dispatchEvent(new Event('cancel', { cancelable: true })), 'Escape was not prevented');
+      reset();
+      assert(document.activeElement === button, 'Focus was not restored');
+    });
+    await check('jQuery submit фильтров блокирует экран', () => {
+      $(form).trigger('submit');
+      assert(dialog.open && !submissions[0].blocked, 'Synthetic submit not handled');
+    });
+    await check('Excel и формы в новой вкладке не блокируют страницу', () => {
+      form.setAttribute('data-no-lock', '');
+      form.requestSubmit(button);
+      form.removeAttribute('data-no-lock');
+      assert(!dialog.open, 'Download locked page');
+      button.setAttribute('formtarget', '_blank');
+      form.requestSubmit(button);
+      assert(!dialog.open, 'New tab locked page');
+    });
+    await check('Обычная ссылка включает блокировку, возврат назад снимает её', () => {
+      link.click();
+      assert(dialog.open, 'Navigation not handled');
+      reset();
+      assert(!dialog.open && !document.documentElement.classList.contains('wms-request-pending'), 'Back navigation remained locked');
+    });
+    await check('Якорь, download, Ctrl+клик и внешний адрес исключены', () => {
+      link.href = '#results'; link.click();
+      assert(!dialog.open, 'Hash locked page');
+      link.href = '/mobile/'; link.download = 'report.xls'; link.click();
+      link.removeAttribute('download');
+      assert(!dialog.open, 'Download link locked page');
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+      assert(!dialog.open, 'Modified click locked page');
+      link.href = 'https://example.com/'; link.click();
+      assert(!dialog.open, 'External link locked page');
+    });
+    await check('Параллельные AJAX удерживают экран до последнего ответа', async () => {
+      const first = $.get('/__checks/ping/?delay=0.1');
+      const last = $.get('/__checks/ping/?delay=0.8');
+      assert(dialog.open, 'AJAX did not lock');
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+      assert(dialog.open, 'Initial pageshow unlocked an active request');
+      await first;
+      await pause(30);
+      assert(dialog.open, 'Unlocked with a request pending');
+      await last;
+      await pause(30);
+      assert(!dialog.open, 'Success did not unlock');
+    });
+    await check('Ошибка AJAX снимает блокировку и показывает сообщение', async () => {
+      await new Promise(resolve => $.get('/__checks/ping/?status=500').always(() => resolve()));
+      await pause(30);
+      assert(!dialog.open && !document.querySelector('.wms-request-notice').hidden, 'Error recovery failed');
+      document.querySelector('.wms-request-notice button').click();
+      assert(document.querySelector('.wms-request-notice').hidden, 'Notice did not dismiss');
+    });
+    await check('Фоновый AJAX может явно отказаться от блокировки', async () => {
+      const request = $.ajax({ url: '/__checks/ping/?delay=0.1', lockScreen: false });
+      assert(!dialog.open, 'Opt-out ignored');
+      await request;
+    });
+    await check('8 секунд: сообщение ожидания; 45 секунд: снятие блокировки без повтора', async () => {
+      let completions = 0;
+      const request = $.ajax({ url: '/__checks/ping/?delay=50', type: 'POST' });
+      const done = new Promise(resolve => request.always(() => { completions++; resolve(); }));
+      await pause(8200);
+      assert(dialog.open && dialog.textContent.includes('Ожидаем ответ сервера'), 'Slow message missing');
+      await done;
+      await pause(30);
+      assert(!dialog.open && completions === 1, 'Timeout did not unlock exactly once');
+      const notice = document.querySelector('.wms-request-notice');
+      assert(!notice.hidden && notice.textContent.includes('могла выполниться'), 'Uncertain write message missing');
+    });
+    summary.textContent = 'Завершено: ' + passed + ' успешно, ' + failed + ' ошибок.';
+    run.disabled = false;
+  };
+});
+</script>
+</html>
