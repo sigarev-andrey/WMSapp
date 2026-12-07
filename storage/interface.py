@@ -26,6 +26,8 @@ def mobile_target(match):
         return reverse('mobile:stock')
     if name == 'login':
         return reverse('mobile:login')
+    if name == 'details-item':
+        return reverse('mobile:item-detail', kwargs=match.kwargs)
     for kind, singular in DIRECTORIES.items():
         if name == kind:
             return reverse('mobile:directory', kwargs={'kind': kind})

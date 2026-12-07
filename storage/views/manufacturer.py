@@ -46,14 +46,17 @@ class ManufacturerCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, Cre
     
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())
-        return redirect('manufacturers')
+        return redirect('storage:manufacturers')
     
 class ManufacturerUpdateView(PermissionRequiredMixin, UpdateView):
-    permission_required = 'storage.edit_manufacturer'
+    permission_required = 'storage.change_manufacturer'
     model = Manufacturer
     form_class = ManufacturerForm
     template_name = 'edit_manufacturer.html'
     success_url = reverse_lazy('storage:manufacturers')
+
+    def has_permission(self):
+        return super().has_permission() or self.request.user.has_perm('storage.edit_manufacturer')
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -62,11 +65,10 @@ class ManufacturerUpdateView(PermissionRequiredMixin, UpdateView):
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())
-        return redirect('manufacturers')
+        return redirect('storage:manufacturers')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        print(context)
         context['id'] = self.object.id
         return context
 

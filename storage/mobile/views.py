@@ -107,7 +107,8 @@ def stock(request):
             queryset = queryset.filter(contract=data['contract'])
     else:
         queryset = queryset.none()
-    queryset = queryset.order_by('full_item_name', 'item_id', 'contract_id') if by_contract else queryset.order_by('full_item_name')
+    if by_contract:
+        queryset = queryset.order_by('full_item_name', 'item_id', 'contract_id')
     mode_query = params.copy()
     mode_query.pop('mode', None)
     mode_query.pop('page', None)
@@ -301,7 +302,11 @@ def directory_form(request, kind, pk=None):
     model, form_class, title, _ = config(DIRECTORIES, kind)
     require_permission(request, model, 'change' if pk else 'add')
     instance = get_object_or_404(model, pk=pk) if pk else None
-    form = prepare_form(form_class(request.POST if request.method == 'POST' else None, instance=instance))
+    form = prepare_form(form_class(
+        request.POST if request.method == 'POST' else None,
+        request.FILES if request.method == 'POST' else None,
+        instance=instance,
+    ))
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, 'Запись сохранена.')

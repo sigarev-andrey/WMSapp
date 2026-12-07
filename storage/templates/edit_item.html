@@ -5,7 +5,7 @@
         <h5 class="modal-title" id="edit-item-label">Редактирование позиции</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <form action="{% url 'storage:edit-item' id %}" method="POST" class="form">
+      <form action="{% url 'storage:edit-item' id %}" method="POST" enctype="multipart/form-data" class="form">
         <div class="modal-body">
           {% csrf_token %}
           <div class="input-group form-floating mb-3">
@@ -37,6 +37,7 @@
             {{ form.unit }}
             <label for="unit_name">Ед. Изм.</label>
           </div>
+          {% include 'includes/item_media_field.html' with field=form.photo %}
         </div>
         <div class="modal-footer">
           <button type="submit" class="btn btn-outline-success">Изменить</button>

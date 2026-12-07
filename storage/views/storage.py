@@ -23,7 +23,7 @@ class StorageListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView)
         filters = clean_filters(filters)
         if filters:
             storage = storage.filter(**filters)
-        return storage.order_by('full_item_name', 'unit', 'category')
+        return storage.order_by('full_item_name', 'unit', 'category', 'item_id')
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

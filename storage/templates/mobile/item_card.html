@@ -1,0 +1,19 @@
+{% extends 'mobile/base.html' %}
+{% load gui_static from storage_extras %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% gui_static 'css/item_card.css' %}">{% endblock %}
+
+{% block content %}
+  <h1>{{ title }}</h1>
+  <nav class="segmented" aria-label="Раздел карточки">
+    <a href="{{ request.path }}{% if overview_query %}?{{ overview_query }}{% endif %}"{% if not movements_open %} aria-current="page"{% endif %}>О позиции</a>
+    <a href="?{{ movement_query }}"{% if movements_open %} aria-current="page"{% endif %}>Движения</a>
+  </nav>
+  <div class="item-card-detail">
+    {% if movements_open %}
+      {% include 'includes/item_card_movements.html' %}
+    {% else %}
+      {% include 'includes/item_card_overview.html' %}
+    {% endif %}
+  </div>
+{% endblock %}

@@ -6,13 +6,14 @@
         <h5 class="modal-title" id="edit-manufacturer-label">Редактирование производителя</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <form action="{% url 'storage:edit-manufacturer' id %}" method="POST" class="form">
+      <form action="{% url 'storage:edit-manufacturer' id %}" method="POST" enctype="multipart/form-data" class="form">
         <div class="modal-body">
           {% csrf_token %}
           <div class="form-floating mb-3">
             {{ form.name }}
-            <label for="category-name">Наименование</label>
+            <label for="manufacturer_name">Наименование</label>
           </div>
+          {% include 'includes/item_media_field.html' with field=form.logo %}
         </div>
         <div class="modal-footer">
           <button type="submit" class="btn btn-outline-success">Изменить</button>

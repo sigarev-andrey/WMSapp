@@ -1,4 +1,5 @@
 {% extends 'mobile/base.html' %}
+{% load item_card_link from storage_extras %}
 {% block content %}
 <p class="eyebrow">Рабочее пространство</p>
 <h1>Склад</h1>
@@ -13,7 +14,7 @@
 {% for row in page_obj %}
   <article class="stock-card">
     <div class="card-meta"><span class="category-tag">{{ row.category }}</span>{% if by_contract %}<span class="contract-tag">№ {{ row.contract_number }}</span>{% endif %}</div>
-    <h3>{{ row.full_item_name }}</h3>
+    <h3>{% if perms.storage.view_item %}{% if by_contract %}{% item_card_link row.item_id 'contract_stock' mobile=True as detail_url %}{% else %}{% item_card_link row.item_id 'stock' mobile=True as detail_url %}{% endif %}<a class="item-card-link" href="{{ detail_url }}">{{ row.full_item_name }}</a>{% else %}{{ row.full_item_name }}{% endif %}</h3>
     <div class="stock-footer"><span class="availability"><span></span>На складе</span><div class="quantity">{% if by_contract %}{{ row.count }}{% else %}{{ row.total_count }}{% endif %}<span>{{ row.unit }}</span></div></div>
   </article>
 {% empty %}{% include 'mobile/empty.html' %}{% endfor %}

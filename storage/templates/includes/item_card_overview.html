@@ -1,0 +1,15 @@
+<section class="item-card-overview{% if item.photo %} has-photo{% endif %}" aria-label="Данные позиции">
+  {% if item.photo %}
+    <figure class="item-card-photo">
+      <img class="item-card-product" src="{{ item.photo.url }}" alt="Фотография позиции {{ item.article }}">
+      {% if item.manufacturer.logo %}<img class="item-card-logo" src="{{ item.manufacturer.logo.url }}" alt="">{% endif %}
+    </figure>
+  {% endif %}
+  <dl class="item-card-facts">
+    <dt>Производитель</dt><dd>{{ item.manufacturer|default_if_none:'Не указан' }}</dd>
+    <dt>Артикул</dt><dd>{{ item.article }}</dd>
+    <dt>Категория</dt><dd>{{ item.category }}</dd>
+    <dt>Ед. изм.</dt><dd>{{ item.unit }}</dd>
+    {% if stock_total is not None %}<dt>На складе</dt><dd>{{ stock_total }} {{ item.unit }}</dd>{% endif %}
+  </dl>
+</section>

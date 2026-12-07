@@ -4,9 +4,12 @@ from django.db.models.functions import Lower
 from django.db.models import UniqueConstraint
 from django.shortcuts import get_object_or_404
 
+from .item_media import ItemCardImageField
+
 
 class Manufacturer(models.Model):
     name = models.CharField(max_length=250)
+    logo = ItemCardImageField('Логотип производителя', blank=True, help_text='JPEG, PNG или WebP, до 10 МБ.')
 
     class Meta:
         constraints = [
@@ -67,6 +70,7 @@ class Item(models.Model):
     unit = models.ForeignKey(Unit,
                              on_delete=models.PROTECT,
                              related_name='item_unit')
+    photo = ItemCardImageField('Фотография позиции', blank=True, help_text='JPEG, PNG или WebP, до 10 МБ.')
 
     class Meta:
         constraints = [

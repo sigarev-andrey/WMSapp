@@ -100,7 +100,7 @@ class ManufacturerForm(ModelForm):
 
     class Meta:
         model = Manufacturer
-        fields = ['name']
+        fields = ['name', 'logo']
 
 class UnitForm(ModelForm):
     def __init__(self, *args, **kwargs):
@@ -163,7 +163,7 @@ class ItemForm(ModelForm):
         widgets = {
             'manufacturer': forms.TextInput(),
         }
-        fields = ['manufacturer', 'article', 'category', 'description', 'unit']
+        fields = ['manufacturer', 'article', 'category', 'description', 'unit', 'photo']
 
 class ContractForm(ModelForm):
 

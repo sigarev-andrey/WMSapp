@@ -1,5 +1,6 @@
 from django.urls import path
 
+from storage.views.item_card import item_card
 from . import views
 
 app_name = 'mobile'
@@ -11,6 +12,7 @@ urlpatterns = [
     path('menu/', views.menu, name='menu'),
     path('reports/<str:kind>/', views.report, name='report'),
     path('directories/<str:kind>/', views.directory, name='directory'),
+    path('directories/items/<int:pk>/', item_card, {'mobile': True}, name='item-detail'),
     path('directories/<str:kind>/add/', views.directory_form, name='directory-add'),
     path('directories/<str:kind>/<int:pk>/edit/', views.directory_form, name='directory-edit'),
     path('directories/<str:kind>/<int:pk>/delete/', views.directory_delete, name='directory-delete'),

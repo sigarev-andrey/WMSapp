@@ -3,6 +3,7 @@ from django.contrib.auth import views as lv
 from . import views
 from django.contrib.auth.views import LogoutView
 from django.conf import settings
+from .views.item_card import item_card, item_card_image
 from .views import (
     LoginView, LogoutView,
     StorageListView, StorageWithContractListView,
@@ -53,6 +54,8 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(), name='logout'),
     #item instance path
     path('items/', ItemListView.as_view(), name='items'),
+    path('items/details/<int:pk>/', item_card, name='details-item'),
+    path('item-card-images/<path:name>', item_card_image, name='item-card-image'),
     path('items/add/', ItemCreateView.as_view(), name='add-item'),
     path('items/edit/<int:pk>/', ItemUpdateView.as_view(), name='edit-item'),
     path('items/delete/<int:pk>/', ItemDeleteView.as_view(), name='delete-item'),

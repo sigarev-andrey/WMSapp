@@ -1,0 +1,15 @@
+{% extends 'main.html' %}
+{% load gui_static from storage_extras %}
+
+{% block title %}{{ title }} · WMS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% gui_static 'css/item_card.css' %}">{% endblock %}
+{% block table_title %}{{ title }}{% endblock %}
+{% block content_label %}Карточка позиции{% endblock %}
+{% block buttons %}<a class="btn desktop-filter-button" href="{{ back_url }}">{% include 'mobile/icon.html' with name='back' %} Назад к списку</a>{% endblock %}
+
+{% block content %}
+  <div class="item-card-detail">
+    {% include 'includes/item_card_overview.html' %}
+    {% include 'includes/item_card_movements.html' %}
+  </div>
+{% endblock %}

@@ -18,11 +18,11 @@ def get_storage_common():
                 )
             )
             .values(
-                'full_item_name',
+                'item_id', 'full_item_name',
                 unit=F('item__unit__name'),
                 category=F('item__category__name')
             )
-            .order_by('full_item_name')
+            .order_by('full_item_name', 'item_id')
             .annotate(total_count=Sum('count'))
             .filter(total_count__gt=0))
 
@@ -40,7 +40,7 @@ def get_storage_with_contract():
                 unit=F('item__unit__name'),
                 contract_number=F('contract__short_number')
             )
-            .values('full_item_name', 'category', 'contract',
+            .values('item_id', 'full_item_name', 'category', 'contract',
                     'contract_number', 'unit', 'count')
             .filter(count__gt=0))
 

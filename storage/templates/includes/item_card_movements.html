@@ -1,0 +1,86 @@
+{% load l10n %}
+
+<section class="item-card-movements" aria-labelledby="item-movements-title">
+  <div class="item-card-movements-heading">
+    <h2 id="item-movements-title">Движения</h2>
+    {% if can_view_movements %}
+      <nav class="item-card-switch" aria-label="Вид истории">
+        <a href="{{ request.path }}{% if table_query %}?{{ table_query }}{% endif %}"{% if not chart_view %} aria-current="page"{% endif %}>{% if mobile_card %}Список{% else %}Таблица{% endif %}</a>
+        <a href="?{{ chart_query }}"{% if chart_view %} aria-current="page"{% endif %}>График</a>
+      </nav>
+    {% endif %}
+  </div>
+  {% if can_view_movements %}
+    <form class="item-card-filters" method="get" aria-label="Фильтры движений">
+      {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+      {% if return_query %}<input type="hidden" name="return_query" value="{{ return_query }}">{% endif %}
+      {% if mobile_card %}<input type="hidden" name="section" value="movements">{% endif %}
+      {% if chart_view %}<input type="hidden" name="view" value="chart">{% endif %}
+      {% for field in movement_filters %}
+        <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="item-card-filter-button" type="submit">Применить</button>
+    </form>
+    {% if not movement_filters.errors %}
+      {% if chart_view %}
+        {% if movement_chart %}
+          <div class="item-card-chart" role="group" aria-label="Движения по месяцам, {{ item.unit }}">
+            {% for period in movement_chart %}
+              <div class="item-card-period">
+                <h3>{{ period.month|date:'F Y' }}</h3>
+                <dl>
+                  {% for series in period.series %}
+                    <div class="item-card-series">
+                      <dt>{{ series.label }}</dt>
+                      <dd>
+                        <span class="item-card-bar-track" aria-hidden="true">{% if series.count %}<span class="item-card-bar item-card-{{ series.kind }}" style="--bar-width: {{ series.width|unlocalize }}%"></span>{% endif %}</span>
+                        <span>{{ series.count }} {{ item.unit }}</span>
+                      </dd>
+                    </div>
+                  {% endfor %}
+                </dl>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="item-card-empty">Движений за выбранный период нет.</p>
+        {% endif %}
+      {% elif movement_page %}
+        {% if mobile_card %}
+          <ul class="item-card-history">
+            {% for row in movement_page %}
+              <li>
+                <div><strong>{{ row.operation }}</strong><span class="item-card-quantity item-card-{{ row.movement_kind }}">{% if row.movement_kind == 'supply' %}+{% else %}−{% endif %}{{ row.quantity }} {{ item.unit }}</span></div>
+                <div><time datetime="{{ row.movement_date|date:'Y-m-d' }}">{{ row.movement_date|date:'d.m.Y' }}</time><a href="{{ row.document_url }}">Документ № {{ row.document_id }}</a></div>
+                <div class="item-card-contracts">Договор {{ row.contract_number }}{% if row.stock_contract_id != row.contract_id_value %} · Списано с договора {{ row.stock_contract_number }}{% endif %}</div>
+              </li>
+            {% endfor %}
+          </ul>
+          {% include 'mobile/pagination.html' with page_obj=movement_page page_query=table_query %}
+        {% else %}
+          <div class="item-card-table">
+            <table class="table table-striped" aria-label="История движений">
+              <thead class="custom-header"><tr><th scope="col">Дата</th><th scope="col">Операция</th><th scope="col">Документ</th><th scope="col">Договор</th><th scope="col" class="text-end">Количество, {{ item.unit }}</th></tr></thead>
+              <tbody>
+                {% for row in movement_page %}
+                  <tr>
+                    <td><time datetime="{{ row.movement_date|date:'Y-m-d' }}">{{ row.movement_date|date:'d.m.Y' }}</time></td>
+                    <td>{{ row.operation }}</td>
+                    <td><a href="{{ row.document_url }}">№ {{ row.document_id }}</a></td>
+                    <td>{{ row.contract_number }}{% if row.stock_contract_id != row.contract_id_value %}<small class="item-card-contracts">Списано с договора {{ row.stock_contract_number }}</small>{% endif %}</td>
+                    <td class="text-end item-card-quantity item-card-{{ row.movement_kind }}">{% if row.movement_kind == 'supply' %}+{% else %}−{% endif %}{{ row.quantity }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% include 'pagination.html' with page_obj=movement_page is_paginated=movement_page.has_other_pages pagination_pages=movement_pages pagination_query=table_query %}
+        {% endif %}
+      {% else %}
+        <p class="item-card-empty">Движений за выбранный период нет.</p>
+      {% endif %}
+    {% endif %}
+  {% else %}
+    <p class="item-card-empty">История движений недоступна с вашими правами.</p>
+  {% endif %}
+</section>

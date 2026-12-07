@@ -61,12 +61,15 @@ class ItemCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView)
 
 
 class ItemUpdateView(PermissionRequiredMixin, UpdateView):
-    permission_required = 'storage.edit_item'
+    permission_required = 'storage.change_item'
     model = Item
     form_class = ItemForm
     template_name = 'edit_item.html'
     success_url = reverse_lazy('storage:items')
     context_object_name = 'edit_item_form'
+
+    def has_permission(self):
+        return super().has_permission() or self.request.user.has_perm('storage.edit_item')
 
     def form_valid(self, form):
         response = super().form_valid(form)
