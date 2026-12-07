@@ -1,0 +1,13 @@
+<div class="desktop-row-actions">
+  <a class="btn desktop-action view" href="{{ details_url }}" aria-label="Подробно" title="Подробно">
+    {% include 'mobile/icon.html' with name='eye' %}
+  </a>
+  <button type="button" class="btn desktop-action edit action-button" data-action="edit" data-url="{{ edit_url }}"
+    aria-label="Изменить {{ document_name }}" title="Изменить {{ document_name }}">
+    {% include 'mobile/icon.html' with name='edit' %}
+  </button>
+  <button type="button" class="btn desktop-action delete action-button" data-action="delete" data-url="{{ delete_url }}"
+    aria-label="Удалить {{ document_name }}" title="Удалить {{ document_name }}">
+    {% include 'mobile/icon.html' with name='trash' %}
+  </button>
+</div>

@@ -3,23 +3,16 @@
 {% block title %} Ед. изм. {% endblock title %}
 
 {% block table_title %}
-<span>
 Единица измерения
-</span>
-<span>
-  <button type="button"
-    class="btn btn-outline-primary btn-circle action-button text-center"
-    data-action="add"
-    data-url="{% url 'storage:add-unit' %}"
-    data-target="unit"
-    title="Добавить">
-    <i class="fa fa-plus"></i>
-  </button>
-</span>
 {% endblock table_title %}
 
+{% block buttons %}
+{% url 'storage:add-unit' as add_url %}
+{% include 'includes/add_button.html' with action_url=add_url %}
+{% endblock buttons %}
+
 {% block content %}
-<table class="table table-borderless table-striped rounded-3 overflow-hidden">
+<table class="table table-borderless table-striped">
   <thead class="custom-header">
     <tr>
       <th width="90%">Наименование</th>
@@ -28,7 +21,7 @@
   </thead>
   <tbody>
     {% for unit in units %}
-    <tr>
+    <tr data-row-id="{{ unit.pk }}"{% if unit.pk == current_id %} id="current-row"{% endif %}>
       <td class="align-middle">{{ unit.name }}</td>
       <td class="text-center">
         <a href="#" class="btn btn-outline-success btn-circle action-button text-center"
@@ -50,7 +43,4 @@
     {% endfor %}
   </tbody>
 </table>
-
-{% include 'pagination.html' %}
-
 {% endblock content %}

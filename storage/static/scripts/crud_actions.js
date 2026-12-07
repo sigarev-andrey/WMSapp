@@ -1,3 +1,22 @@
+function addReturnQuery(form) {
+  const returnQuery = document.createElement('input');
+  returnQuery.type = 'hidden';
+  returnQuery.name = 'return_query';
+  form.append(returnQuery);
+
+  function updateReturnQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const table = document.querySelector('.desktop-table-scroll');
+    const pageSize = table?.dataset.fittedPageSize || table?.dataset.pageSize;
+    params.delete('new_row');
+    if (pageSize) params.set('page_size', pageSize);
+    returnQuery.value = params.toString();
+  }
+
+  updateReturnQuery();
+  form.addEventListener('submit', updateReturnQuery, { capture: true });
+}
+
 $(document).ready(function () {
   $(document).on('click', '.action-button', function (e) {
     e.preventDefault();
@@ -7,17 +26,17 @@ $(document).ready(function () {
     const url = $btn.data('url');       // ссылка на view
 
     if (!action || !url) {
-      console.warn('Missing data-action, data-url, or data-target on element:', this);
+      console.warn('Missing data-action or data-url on element:', this);
       return;
     }
 
     $.get(url, function (data) {
-      $('body').after(data);
-      if (action === 'delete') {
-        const name = $btn.data('name') || '';
-        $('#' + action + ' .form').attr('action', url);
-     }
-      $('#'+ action).modal('show');
+      $(document.body).append(data);
+      const modal = document.getElementById(action);
+      const form = modal?.querySelector('form');
+      if (form && action === 'add') addReturnQuery(form);
+      if (form && action === 'delete') form.action = url;
+      if (modal) $(modal).modal('show');
     });
   });
   $(document).on('hidden.bs.modal', '.modal', function () {

@@ -1,0 +1,8 @@
+{% if messages %}
+  <div class="desktop-messages">
+    {% for message in messages %}
+      <p class="desktop-message{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %} desktop-message-error{% elif message.level == DEFAULT_MESSAGE_LEVELS.WARNING %} desktop-message-warning{% endif %}"
+        role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}alert{% else %}status{% endif %}">{{ message }}</p>
+    {% endfor %}
+  </div>
+{% endif %}

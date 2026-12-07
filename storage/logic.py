@@ -41,6 +41,8 @@ class SupplyService:
             item_in_storage.count = F('count') + count
             item_in_storage.save(update_fields=['count'])
 
+        return item_in_supply
+
 
     @staticmethod
     @transaction.atomic
@@ -107,6 +109,8 @@ class ReleaseService:
         # reduce item count in storage
         storage_item.count = F('count') - count
         storage_item.save(update_fields=['count'])
+
+        return item_in_release
     
     @staticmethod
     @transaction.atomic

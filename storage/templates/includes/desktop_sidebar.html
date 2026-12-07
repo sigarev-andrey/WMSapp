@@ -1,0 +1,77 @@
+<aside class="desktop-sidebar" id="desktopSidebar">
+  <div class="desktop-brand">
+    <span class="desktop-logo" role="img" aria-label="Логотип ФОРС" data-company-mark></span>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-controls="desktopNavigation"
+      aria-expanded="true" aria-label="Свернуть меню" title="Свернуть меню">
+      {% include 'mobile/icon.html' with name='chevron' %}
+    </button>
+  </div>
+  {% with page=request.resolver_match.url_name %}
+  <nav class="desktop-nav" id="desktopNavigation" aria-label="Основная навигация">
+    <details class="desktop-disclosure">
+      <summary class="desktop-nav-item{% if not page or page == 'storage' or page == 'storage_with_contract' %} is-active{% endif %}" title="Склад">
+        {% include 'mobile/icon.html' with name='warehouse' %}
+        <span class="menu-label">Склад</span>
+      </summary>
+      <div class="desktop-popover">
+        <a href="{% url 'storage:storage' %}"{% if not page or page == 'storage' %} aria-current="page"{% endif %}>Общий</a>
+        <a href="{% url 'storage:storage_with_contract' %}"{% if page == 'storage_with_contract' %} aria-current="page"{% endif %}>По договорам</a>
+      </div>
+    </details>
+    <a class="desktop-nav-item{% if page == 'supplies' or page == 'details-supply' %} is-active{% endif %}"
+      href="{% url 'storage:supplies' %}" title="Поставки"{% if page == 'supplies' %} aria-current="page"{% endif %}>
+      {% include 'mobile/icon.html' with name='truck' %}
+      <span class="menu-label">Поставки</span>
+    </a>
+    <a class="desktop-nav-item{% if page == 'releases' or page == 'details-release' %} is-active{% endif %}"
+      href="{% url 'storage:releases' %}" title="Выдача"{% if page == 'releases' %} aria-current="page"{% endif %}>
+      {% include 'mobile/icon.html' with name='out' %}
+      <span class="menu-label">Выдача</span>
+    </a>
+    <details class="desktop-disclosure">
+      <summary class="desktop-nav-item{% if page == 'manufacturers' or page == 'units' or page == 'categories' or page == 'items' or page == 'contracts' or page == 'staff' or page == 'companies' %} is-active{% endif %}" title="Справочники">
+        {% include 'mobile/icon.html' with name='book' %}
+        <span class="menu-label">Справочники</span>
+      </summary>
+      <div class="desktop-popover">
+        <a href="{% url 'storage:manufacturers' %}"{% if page == 'manufacturers' %} aria-current="page"{% endif %}>Производители</a>
+        <a href="{% url 'storage:units' %}"{% if page == 'units' %} aria-current="page"{% endif %}>Ед. изм.</a>
+        <a href="{% url 'storage:categories' %}"{% if page == 'categories' %} aria-current="page"{% endif %}>Категории</a>
+        <a href="{% url 'storage:items' %}"{% if page == 'items' %} aria-current="page"{% endif %}>Позиция</a>
+        <a href="{% url 'storage:contracts' %}"{% if page == 'contracts' %} aria-current="page"{% endif %}>Договор</a>
+        <a href="{% url 'storage:staff' %}"{% if page == 'staff' %} aria-current="page"{% endif %}>Персонал</a>
+        <a href="{% url 'storage:companies' %}"{% if page == 'companies' %} aria-current="page"{% endif %}>Фирма</a>
+      </div>
+    </details>
+    <details class="desktop-disclosure">
+      <summary class="desktop-nav-item" title="Отчёты">
+        {% include 'mobile/icon.html' with name='chart' %}
+        <span class="menu-label">Отчёты</span>
+      </summary>
+      <div class="desktop-popover">
+        <button type="button" data-report-url="{% url 'storage:report-by-contract' %}" data-report-modal="report-by-contract-modal">По договору</button>
+        <button type="button" data-report-url="{% url 'storage:report-common' %}" data-report-modal="report-common-modal">Склад</button>
+      </div>
+    </details>
+  </nav>
+  {% endwith %}
+  <div class="desktop-sidebar-tools">
+    {% include 'includes/palette_picker.html' %}
+    <details class="desktop-disclosure desktop-account">
+      <summary class="desktop-nav-item" title="Аккаунт">
+        {% include 'mobile/icon.html' with name='user' %}
+        <span class="menu-label">Аккаунт</span>
+      </summary>
+      <div class="desktop-popover">
+        <strong class="desktop-username">{{ user.get_username }}</strong>
+        <a href="{% url 'mobile:stock' %}?ui=mobile">Мобильная версия</a>
+        <a href="{% url 'storage:storage' %}?ui=auto">Автовыбор интерфейса</a>
+        <form method="post" action="{% url 'storage:logout' %}">
+          {% csrf_token %}
+          <button type="submit">Выйти</button>
+        </form>
+      </div>
+    </details>
+  </div>
+  <div class="desktop-company" data-company-mark>© 2026 ООО "НИЦ "ФОРС"</div>
+</aside>

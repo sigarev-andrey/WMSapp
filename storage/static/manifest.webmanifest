@@ -1,0 +1,31 @@
+{
+  "id": "/mobile/",
+  "name": "WMS — Складской учёт",
+  "short_name": "WMS",
+  "lang": "ru",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
+  "display": "standalone",
+  "theme_color": "#0F3D3E",
+  "background_color": "#E8E6DC",
+  "icons": [
+    {
+      "src": "icons/wms-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wms-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wms-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

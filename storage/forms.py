@@ -22,7 +22,7 @@ class FilterForm(forms.Form):
                 'class': 'form-control'
             })
         self.fields['text_filter'].widget.attrs.update({
-            'id': 'text_filter',
+            'id': 'filter-text',
             'placeholder': 'Наименование'
         })
         self.fields['name_filter'].widget.attrs.update({
@@ -38,11 +38,11 @@ class FilterForm(forms.Form):
             'placeholder': 'Отчество'
         })
         self.fields['category'].widget.attrs.update({
-            'id': 'category',
+            'id': 'filter-category',
             'placeholder': 'Категория'
         })
         self.fields['contract'].widget.attrs.update({
-            'id': 'contract',
+            'id': 'filter-contract',
             'placeholder': 'Договор'
         })
         self.fields['start_date'].widget = forms.widgets.DateInput(

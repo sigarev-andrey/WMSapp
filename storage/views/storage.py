@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView
+from .pagination import DesktopPaginationMixin
 from .data_processing import (
     get_storage_common, get_storage_with_contract,
     clean_filters
@@ -7,7 +8,7 @@ from .data_processing import (
 from ..forms import FilterForm
 
 
-class StorageListView(PermissionRequiredMixin, ListView):
+class StorageListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_storage'
     template_name = 'storage.html'
     context_object_name = 'storage'
@@ -22,7 +23,7 @@ class StorageListView(PermissionRequiredMixin, ListView):
         filters = clean_filters(filters)
         if filters:
             storage = storage.filter(**filters)
-        return storage
+        return storage.order_by('full_item_name', 'unit', 'category')
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -35,7 +36,7 @@ class StorageListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
 
-class StorageWithContractListView(PermissionRequiredMixin, ListView):
+class StorageWithContractListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_storage'
     template_name = 'storage_with_contract.html'
     context_object_name = 'storage'
@@ -51,7 +52,7 @@ class StorageWithContractListView(PermissionRequiredMixin, ListView):
         filters = clean_filters(filters)
         if filters:
             storage = storage.filter(**filters)
-        return storage
+        return storage.order_by('item', 'contract', 'pk')
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

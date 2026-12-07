@@ -1,9 +1,9 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import SupplyForm, ItemInSupplyForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect, get_object_or_404
-from django.db import transaction
 from django.db.models import F
 from django.urls import reverse_lazy, reverse
 from django.contrib import messages
@@ -12,15 +12,15 @@ from ..models import Supply, ItemInSupply, Item, Storage, Contract
 from ..logic import SupplyService
 
 
-class SupplyListView(PermissionRequiredMixin, ListView):
+class SupplyListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_supply'
     model = Supply
     template_name = 'supplies.html'
     context_object_name = 'supplies'
-    paginate_by = 10
+    reveal_filter_fields = ('contract', 'start_date', 'end_date')
 
     def get_queryset(self):
-        supplies = Supply.objects.all().order_by('-date')
+        supplies = Supply.objects.order_by('-date', 'pk')
         filters = {
             'contract__id': self.request.GET.get('contract'),
             'date__gte': self.request.GET.get('start_date'),
@@ -43,45 +43,34 @@ class SupplyListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
     
-class SupplyDetailView(PermissionRequiredMixin, DetailView):
+class SupplyDetailView(PermissionRequiredMixin, DesktopPaginationMixin, DetailView):
     permission_required = 'storage.view_iteminsupply'
     model = Supply
     template_name = 'details_supply.html'
     context_object_name = 'supply'
-    paginate_by = 10
+
+    def get_pagination_queryset(self):
+        return self.object.iteminsupply_set.select_related('item').order_by('item', 'pk')
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        
-        # Получаем связанные объекты
-        items_list = self.object.iteminsupply_set.select_related('item').all()
-        
-        # Пагинация (get_page автоматически обрабатывает ошибки)
-        paginator = Paginator(items_list, self.paginate_by)
-        page_number = self.request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
-        
-        # Добавляем в контекст
-        context.update({
-            'items': page_obj,
-            'page_obj': page_obj,
-            'is_paginated': page_obj.has_other_pages(),
-            'paginator': paginator,
-        })
-        
-        return context
+        items_list = self.get_pagination_queryset()
+        paginator = Paginator(items_list, self.get_paginate_by(items_list))
+        page_obj = paginator.get_page(self.request.GET.get(self.page_kwarg, 1))
+        return super().get_context_data(
+            items=page_obj,
+            page_obj=page_obj,
+            is_paginated=page_obj.has_other_pages(),
+            paginator=paginator,
+            **kwargs,
+        )
 
-class SupplyCreateView(PermissionRequiredMixin, CreateView):
+class SupplyCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = SupplyListView
     permission_required = 'storage.add_supply'
     model = Supply
     form_class = SupplyForm
     template_name = 'add_supply.html'
     success_url = reverse_lazy('storage:supplies')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Поставка успешно добавлена')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())
@@ -122,7 +111,7 @@ class SupplyDeleteView(PermissionRequiredMixin, DeleteView):
         return redirect(self.success_url)
 
 class ItemInSupplyCreateView(PermissionRequiredMixin, CreateView):
-    permission_required = 'storage.create_iteminsupply'
+    permission_required = 'storage.add_iteminsupply'
     model = ItemInSupply
     form_class = ItemInSupplyForm
     template_name = 'add_item_in_supply.html'
@@ -135,15 +124,13 @@ class ItemInSupplyCreateView(PermissionRequiredMixin, CreateView):
         form.instance.supply = supply
 
         try:
-            # use service layer
-            SupplyService.add_item(
-                supply, item, count
-            )
-            messages.success(self.request, 'Позиция успешно добавлена')    
+            line = SupplyService.add_item(supply, item, count)
         except Exception as e:
             messages.error(self.request, f'Ошибка: {e}')
+            return redirect('storage:details-supply', pk=supply.pk)
 
-        return redirect('storage:details-supply', pk=supply.pk)
+        url = reverse('storage:details-supply', kwargs={'pk': supply.pk})
+        return redirect(SupplyDetailView.new_row_url(self.request, url, line.pk, document=supply))
     
     def get_success_url(self):
         return reverse('storage:details-supply', kwargs={'pk': self.object.supply.pk})

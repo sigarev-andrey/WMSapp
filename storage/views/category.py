@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import CategoryForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -8,12 +9,12 @@ from django.contrib import messages
 from ..models import Category
 
 
-class CategoryListView(PermissionRequiredMixin, ListView):
+class CategoryListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_category'
     model = Category
     template_name = 'categories.html'
     context_object_name = 'categories'
-    paginate_by = 10
+    reveal_filter_fields = ('text_filter',)
 
     def get_queryset(self):
         categories = Category.objects.all()
@@ -35,17 +36,13 @@ class CategoryListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
 
-class CategoryCreateView(PermissionRequiredMixin, CreateView):
+class CategoryCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = CategoryListView
     permission_required = 'storage.add_category'
     model = Category
     form_class = CategoryForm
     template_name = 'add_category.html'
     success_url = reverse_lazy('storage:categories')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Категория успешно добавлена')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())

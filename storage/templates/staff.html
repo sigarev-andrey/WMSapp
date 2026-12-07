@@ -4,41 +4,33 @@
 
 {% block filters %}
 <form action="{%url 'storage:staff' %}" method="GET" class="form">
-  {% csrf_token %}
   <div class="form-floating mb-3 mt-3">
     {{ filter_form.name_filter }}
-    <label for="name_filter">Имя</label>
+    <label for="{{ filter_form.name_filter.id_for_label }}">Имя</label>
   </div>
   <div class="form-floating mb-3">
     {{ filter_form.surname_filter }}
-    <label for="surname_filter">Фамилия</label>
+    <label for="{{ filter_form.surname_filter.id_for_label }}">Фамилия</label>
   </div>
   <div class="form-floating mb-3">
     {{ filter_form.patronymic_filter }}
-    <label for="patronymic_filter">Отчество</label>
+    <label for="{{ filter_form.patronymic_filter.id_for_label }}">Отчество</label>
   </div>
-  <button type="submit" class="btn btn-outline-primary" title="Применить фильтры">Применить</button>
+  <button type="submit" class="btn desktop-primary" title="Применить фильтры">Применить</button>
 </form>
 {% endblock filters %}
 
 {% block table_title %}
-<span>
 Персонал
-</span>
-<span>
-  <button type="button" class="btn btn-outline-primary action-button"
-    data-action="add"
-    data-url="{% url 'storage:add-staff' %}"
-    data-target="staff"
-    title="Добавить">
-    <i class="fa fa-plus"></i>
-    Добавить
-  </button>
-</span>
 {% endblock table_title %}
 
+{% block buttons %}
+{% url 'storage:add-staff' as add_url %}
+{% include 'includes/add_button.html' with action_url=add_url %}
+{% endblock buttons %}
+
 {% block content %}
-<table class="table table-borderless table-striped rounded-3 overflow-hidden">
+<table class="table table-borderless table-striped">
   <thead class="custom-header">
     <tr>
       <th width="30%">Фамилия</th>
@@ -49,7 +41,7 @@
   </thead>
   <tbody>
     {% for person in staff %}
-    <tr>
+    <tr data-row-id="{{ person.pk }}"{% if person.pk == current_id %} id="current-row"{% endif %}>
       <td class="align-middle">{{ person.surname }}</td>
       <td class="align-middle">{{ person.name }}</td>
       <td class="align-middle">{{ person.patronymic }}</td>
@@ -73,7 +65,4 @@
     {% endfor %}
   </tbody>
 </table>
-
-{% include 'pagination.html' %}
-
 {% endblock content %}

@@ -1,64 +1,36 @@
-    $(document).ready(function(){
-      const offcanvasEl = document.getElementById('sidebarOffcanvas');
-      const menuToggle = document.getElementById('menuToggle');
-      if (!offcanvasEl || !menuToggle) return;
+document.addEventListener('DOMContentLoaded', () => {
+  const shell = document.querySelector('.desktop-shell');
+  if (!shell) return;
 
-      const bsOffcanvas = new bootstrap.Offcanvas(offcanvasEl);
-      let isOpen = false;
+  const menus = [...shell.querySelectorAll('details')];
+  shell.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const menu = event.target.closest('details[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  });
 
-      menuToggle.addEventListener('click', function(){
-        if (isOpen) { bsOffcanvas.hide(); } else { bsOffcanvas.show(); }
-      });
+  document.addEventListener('click', (event) => {
+    for (const menu of menus) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
+  });
 
-      offcanvasEl.addEventListener('shown.bs.offcanvas', function(){
-        isOpen = true;
-        menuToggle.classList.add('offcanvas-open','open');
-        menuToggle.setAttribute('aria-expanded','true');
-      });
-      offcanvasEl.addEventListener('hidden.bs.offcanvas', function(){
-        isOpen = false;
-        menuToggle.classList.remove('offcanvas-open','open');
-        menuToggle.setAttribute('aria-expanded','false');
-      });
+  if (!window.jQuery) return;
+  const $ = window.jQuery;
+  $(shell).on('click', '[data-report-url]', function () {
+    const { reportUrl, reportModal } = this.dataset;
+    const menu = this.closest('details');
 
-      document.querySelectorAll('.submenu-header').forEach(function(header){
-        const targetSelector = header.getAttribute('data-target');
-        const btn = header.querySelector('.btn-toggle');
-        const icon = btn.querySelector('.fa');
-        if (!targetSelector || !btn || !icon) return;
-        const target = document.querySelector(targetSelector);
-        if (!target) return;
-
-        const collapse = new bootstrap.Collapse(target, { toggle: false });
-
-        const setAria = () => {
-          const expanded = target.classList.contains('show');
-          header.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-          if (expanded) icon.classList.add('rotate-up'); else icon.classList.remove('rotate-up');
-        };
-
-        setAria();
-        target.addEventListener('shown.bs.collapse', setAria);
-        target.addEventListener('hidden.bs.collapse', setAria);
-
-        header.addEventListener('click', function(e){
-          if (!e.target.closest('a')) {
-            collapse.toggle();
-          }
-        });
-      });
-
-      $(document).on('click', '#report-button', function (e) {
-        e.preventDefault();
-
-        const $btn = $(this);
-        const url = $btn.data('url'); // view link
-        const modal_id = $btn.data('modal-id'); // modal window id
-
-        $.get(url, function (data) {
-          $('body').append(data);
-          $('#'+ modal_id).modal('show');
-        });
-      });
-
+    $.get(reportUrl, (data) => {
+      if (menu) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+      $(document.body).append(data);
+      const modal = document.getElementById(reportModal);
+      if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
     });
+  });
+});

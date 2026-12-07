@@ -11,15 +11,15 @@
           {% csrf_token %}
           <div class="form-floating mb-3">
             {{ form.date }}
-            <label for="category-name">Дата</label>
+            <label for="{{ form.date.id_for_label }}">Дата</label>
           </div>
           <div class="form-floating mb-3">
             {{ form.contract }}
-            <label for="category-name">Договор</label>
+            <label for="{{ form.contract.id_for_label }}">Договор</label>
           </div>
           <div class="form-floating mb-3">
             {{ form.description }}
-            <label for="category-name">Описание</label>
+            <label for="{{ form.description.id_for_label }}">Описание</label>
           </div>
         </div>
         <div class="modal-footer">
@@ -32,10 +32,10 @@
 </div>
 
 <script>
-  $(document).ready(function() {
-    $('#contract').prop('disabled', true);
-    $('.form').submit(function() {
-      $('#contract').prop('disabled', false);
-    });
-  });
+  (() => {
+    const form = document.querySelector('#edit form');
+    const contract = form.elements.namedItem('contract');
+    contract.disabled = true;
+    form.addEventListener('submit', () => { contract.disabled = false; });
+  })();
 </script>

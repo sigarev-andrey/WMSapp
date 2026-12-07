@@ -1,0 +1,26 @@
+<details class="theme-picker">
+  <summary title="Палитра">
+    {% include 'mobile/icon.html' with name='palette' %}
+    <span class="menu-label">Палитра</span>
+    <span class="theme-chevron">{% include 'mobile/icon.html' with name='chevron' %}</span>
+  </summary>
+  <fieldset class="theme-options">
+    <legend class="ui-visually-hidden">Палитра интерфейса</legend>
+    <label class="theme-option">
+      <input type="radio" name="wms-palette" value="warm" checked>
+      <span>Тёплая<span class="theme-swatches" aria-hidden="true"><span style="--swatch:#41443E"></span><span style="--swatch:#A74437"></span><span style="--swatch:#60625D"></span><span style="--swatch:#E6E2D8"></span><span style="--swatch:#F8F6F0"></span></span></span>
+    </label>
+    <label class="theme-option">
+      <input type="radio" name="wms-palette" value="graphite">
+      <span>Графитово-синяя<span class="theme-swatches" aria-hidden="true"><span style="--swatch:#233D4D"></span><span style="--swatch:#FE7F2D"></span><span style="--swatch:#FCCA46"></span><span style="--swatch:#A1C181"></span><span style="--swatch:#619B8A"></span></span></span>
+    </label>
+    <label class="theme-option">
+      <input type="radio" name="wms-palette" value="peach">
+      <span>Персиково-бордовая<span class="theme-swatches" aria-hidden="true"><span style="--swatch:#EDC7B7"></span><span style="--swatch:#EEE2DC"></span><span style="--swatch:#BAB2B5"></span><span style="--swatch:#123C69"></span><span style="--swatch:#AC3B61"></span></span></span>
+    </label>
+    <label class="theme-option">
+      <input type="radio" name="wms-palette" value="teal">
+      <span>Тёмно-бирюзовая<span class="theme-swatches" aria-hidden="true"><span style="--swatch:#0A0F14"></span><span style="--swatch:#0F3D3E"></span><span style="--swatch:#2E6F73"></span><span style="--swatch:#7FB3B8"></span><span style="--swatch:#EADCC8"></span><span style="--swatch:#C6601F"></span></span></span>
+    </label>
+  </fieldset>
+</details>

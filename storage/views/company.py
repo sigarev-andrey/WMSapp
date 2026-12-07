@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import CompanyForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -8,12 +9,12 @@ from django.contrib import messages
 from ..models import Company
 
 
-class CompanyListView(PermissionRequiredMixin, ListView):
+class CompanyListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_company'
     model = Company
     template_name = 'companies.html'
     context_object_name = 'companies'
-    paginate_by = 10
+    reveal_filter_fields = ('text_filter',)
 
     def get_queryset(self):
         companies = Company.objects.all()
@@ -36,17 +37,13 @@ class CompanyListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
 
-class CompanyCreateView(PermissionRequiredMixin, CreateView):
+class CompanyCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = CompanyListView
     permission_required = 'storage.add_company'
     model = Company
     form_class = CompanyForm
     template_name = 'add_company.html'
     success_url = reverse_lazy('storage:companies')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Фирма успешно добавлена')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())

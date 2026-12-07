@@ -1,0 +1,163 @@
+:root {
+  color-scheme: light;
+  --ui-page: #f8f7f3;
+  --ui-background: #e8e6dc;
+  --ui-surface: #f8f6f0;
+  --ui-stripe: #e6e2d8;
+  --ui-fg: #343832;
+  --ui-muted: #5f645c;
+  --ui-border: #b6b3a8;
+  --ui-sidebar: #41443e;
+  --ui-sidebar-fg: #f8f6ef;
+  --ui-sidebar-border: #83867c;
+  --ui-heading: #60625d;
+  --ui-heading-fg: #fff;
+  --ui-active: #a74437;
+  --ui-active-fg: #fff;
+  --ui-primary: var(--ui-active);
+  --ui-primary-fg: var(--ui-active-fg);
+  --ui-primary-tint: #0a0f14;
+  --ui-secondary: color-mix(in srgb, var(--ui-surface), var(--ui-heading) 12%);
+  --ui-view: #dedfd8;
+  --ui-view-fg: #4b534d;
+  --ui-edit: #e3d7be;
+  --ui-edit-fg: #69522e;
+  --ui-delete: #f1d4cd;
+  --ui-delete-fg: #993b32;
+  --ui-delete-tint: var(--ui-page);
+  --ui-danger: #993b32;
+  --ui-danger-button: var(--ui-danger);
+  --ui-danger-button-fg: #fff;
+  --ui-danger-button-tint: #0a0f14;
+}
+
+:root[data-palette="graphite"] {
+  --ui-page: #f5f8f5;
+  --ui-background: #e6eee7;
+  --ui-surface: #f7faf7;
+  --ui-stripe: #e4eddd;
+  --ui-fg: #233d4d;
+  --ui-muted: #455e66;
+  --ui-border: #9fb5aa;
+  --ui-sidebar: #233d4d;
+  --ui-sidebar-fg: #fff;
+  --ui-sidebar-border: #619b8a;
+  --ui-heading: #619b8a;
+  --ui-heading-fg: #102823;
+  --ui-active: #fe7f2d;
+  --ui-active-fg: #242a2b;
+  --ui-primary-tint: var(--ui-page);
+  --ui-view: #a1c181;
+  --ui-view-fg: #233d4d;
+  --ui-edit: #fcca46;
+  --ui-edit-fg: #233d4d;
+  --ui-delete: #fae5d5;
+  --ui-delete-fg: #863917;
+  --ui-danger: #903c18;
+}
+
+:root[data-palette="peach"] {
+  --ui-page: #faf5f2;
+  --ui-background: #eee2dc;
+  --ui-surface: #f8f0ec;
+  --ui-stripe: #edc7b7;
+  --ui-fg: #123c69;
+  --ui-muted: #514f63;
+  --ui-border: #bab2b5;
+  --ui-sidebar: #123c69;
+  --ui-sidebar-fg: #eee2dc;
+  --ui-sidebar-border: #bab2b5;
+  --ui-heading: #bab2b5;
+  --ui-heading-fg: #123c69;
+  --ui-active: #ac3b61;
+  --ui-active-fg: #fff7f4;
+  --ui-view: #bab2b5;
+  --ui-view-fg: #123c69;
+  --ui-edit: #eee2dc;
+  --ui-edit-fg: #123c69;
+  --ui-delete: #ac3b61;
+  --ui-delete-fg: #fff7f4;
+  --ui-delete-tint: var(--ui-primary-tint);
+  --ui-danger: #912d50;
+}
+
+:root[data-palette="teal"] {
+  color-scheme: dark;
+  --ui-page: #0a0f14;
+  --ui-background: #0a0f14;
+  --ui-surface: #0f3d3e;
+  --ui-stripe: #102e30;
+  --ui-fg: #eadcc8;
+  --ui-muted: #c8cec7;
+  --ui-border: #619396;
+  --ui-sidebar: #0f3d3e;
+  --ui-sidebar-fg: #eadcc8;
+  --ui-sidebar-border: #619396;
+  --ui-heading: #2e6f73;
+  --ui-heading-fg: #fff5e5;
+  --ui-active: #7fb3b8;
+  --ui-active-fg: #0a0f14;
+  --ui-primary: #2e6f73;
+  --ui-primary-fg: #fff5e5;
+  --ui-view: #2e6f73;
+  --ui-view-fg: #fff5e5;
+  --ui-edit: #7fb3b8;
+  --ui-edit-fg: #0a0f14;
+  --ui-delete: #c6601f;
+  --ui-delete-fg: #0a0f14;
+  --ui-delete-tint: var(--ui-fg);
+  --ui-danger: #ffc299;
+  --ui-danger-button: var(--ui-delete);
+  --ui-danger-button-fg: var(--ui-delete-fg);
+  --ui-danger-button-tint: var(--ui-fg);
+}
+
+.theme-picker > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.theme-picker > summary::-webkit-details-marker { display: none; }
+.theme-picker .theme-chevron { margin-inline-start: auto; transform: rotate(90deg); }
+.theme-picker[open] .theme-chevron { transform: rotate(-90deg); }
+.theme-options {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.theme-option:hover, .theme-option:has(input:checked) { background: var(--ui-stripe); }
+.theme-option input { margin: 0; accent-color: var(--ui-fg); }
+.theme-swatches { display: flex; gap: 3px; margin-top: 4px; }
+.theme-swatches > span { width: 17px; height: 7px; border-radius: 2px; background: var(--swatch); }
+
+.ui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

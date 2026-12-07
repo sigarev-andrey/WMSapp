@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import ItemForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -9,12 +10,12 @@ from ..models import Item
 from .data_processing import get_items
 
 
-class ItemListView(PermissionRequiredMixin, ListView):
+class ItemListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_item'
     model = Item
     template_name = 'items.html'
     context_object_name = 'items'
-    paginate_by = 10
+    reveal_filter_fields = ('category', 'text_filter')
 
     def get_queryset(self):
         items = get_items()
@@ -25,7 +26,7 @@ class ItemListView(PermissionRequiredMixin, ListView):
         filters = clean_filters(filters)
         if filters:
             items = items.filter(**filters)
-        return items
+        return items.order_by('manufacturer', 'article', 'pk')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -39,25 +40,20 @@ class ItemListView(PermissionRequiredMixin, ListView):
         
         # Handle current_id for scrolling to specific item
         current_id = self.request.session.get('current_id')
-        if current_id:
-            del self.request.session['current_id']
+        if current_id and 'current_id' not in context:
+            if self.request.headers.get('X-WMS-Table-Resize') != '1':
+                del self.request.session['current_id']
             context['current_id'] = current_id
-            print(context)
         return context
 
 
-class ItemCreateView(PermissionRequiredMixin, CreateView):
+class ItemCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = ItemListView
     permission_required = 'storage.add_item'
     model = Item
     form_class = ItemForm
     template_name = 'add_item.html'
     success_url = reverse_lazy('storage:items')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Позиция успешно добавлена')
-        self.request.session['current_id'] = self.object.id
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())

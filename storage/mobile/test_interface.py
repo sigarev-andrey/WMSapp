@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
 
 from storage.interface import select_interface
+from storage.models import Category
 
 
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
@@ -121,9 +122,11 @@ class InterfaceSelectionTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.post('/categories/add/?ui=mobile', {'name': 'Device test'}, HTTP_USER_AGENT=IPHONE)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, '/categories/')
-        from storage.models import Category
-        self.assertTrue(Category.objects.filter(name='Device test').exists())
+        category = Category.objects.get(name='Device test')
+        destination = urlsplit(response.url)
+        self.assertEqual(destination.path, '/categories/')
+        self.assertEqual(parse_qs(destination.query)['new_row'], [str(category.pk)])
+        self.assertEqual(destination.fragment, 'current-row')
         self.assertNotIn('interface_mode', self.client.session)
 
     def test_ajax_modals_keep_the_original_response(self):

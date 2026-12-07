@@ -3,27 +3,20 @@
 {% block title %} Поставки {% endblock title %}
 
 {% block table_title %}
-<span>
 {% if supply.contract.short_number == "Без договора" %}
 Поставка от {{supply.date|date:'d.m.Y'}} <b>{{supply.contract}}</b>
 {% else %}
 Поставка от {{supply.date|date:'d.m.Y'}} по договору <b>№{{supply.contract.short_number}}</b> {{supply.description}}
 {% endif %}
-</span>
-<span>
-  <button type="button"
-    class="btn btn-outline-primary btn-circle action-button text-center"
-    data-action="add"
-    data-url="{% url 'storage:add-item-in-supply' supply.pk %}"
-    data-target="iteminsupply"
-    title="Добавить позицию">
-    <i class="fa fa-plus"></i>
-  </button>
-</span>
 {% endblock table_title %}
 
+{% block buttons %}
+{% url 'storage:add-item-in-supply' supply.pk as add_url %}
+{% include 'includes/add_button.html' with action_url=add_url label='Добавить позицию' %}
+{% endblock buttons %}
+
 {% block content %}
-<table class="table table-borderless table-striped rounded-3 overflow-hidden">
+<table class="table table-borderless table-striped">
   <thead class="custom-header">
     <tr>
       <th width="70%">Наименование</th>
@@ -34,7 +27,7 @@
   </thead>
   <tbody>
     {% for i in items %}
-    <tr {% if i.pk == current_id %}id="current-row"{% endif %}>
+    <tr data-row-id="{{ i.pk }}"{% if i.pk == current_id %} id="current-row"{% endif %}>
       <td class="align-middle text-truncate">{{ i.item }}</td>
       <td class="align-middle text-center">{{ i.item.unit }}</td>
       <td class="align-middle text-center">{{ i.count }}</td>
@@ -51,7 +44,4 @@
     {% endfor %}
   </tbody>
 </table>
-
-{% include 'pagination.html' %}
-
 {% endblock content %}

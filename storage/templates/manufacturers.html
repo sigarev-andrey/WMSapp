@@ -4,32 +4,25 @@
 
 {% block filters %}
 <form action="{%url 'storage:manufacturers' %}" method="GET" class="form">
-  {% csrf_token %}
   <div class="form-floating mb-3 mt-3">
     {{ filter_form.text_filter }}
-    <label for="text_filter">Наименование</label>
+    <label for="{{ filter_form.text_filter.id_for_label }}">Наименование</label>
   </div>
-  <button type="submit" class="btn btn-outline-primary" title="Применить фильтры">Применить</button>
+  <button type="submit" class="btn desktop-primary" title="Применить фильтры">Применить</button>
 </form>
 {% endblock filters %}
 
 {% block table_title %}
-<span>
 Производитель
-</span>
-<span>
-  <button type="button" class="btn btn-outline-primary btn-circle action-button text-center"
-    data-action="add"
-    data-url="{% url 'storage:add-manufacturer' %}"
-    data-target="manufacturer"
-    title="Добавить производителя">
-    <i class="fa fa-plus"></i>
-  </button>
-</span>
 {% endblock table_title %}
 
+{% block buttons %}
+{% url 'storage:add-manufacturer' as add_url %}
+{% include 'includes/add_button.html' with action_url=add_url %}
+{% endblock buttons %}
+
 {% block content %}
-<table class="table table-borderless table-striped rounded-3 overflow-hidden">
+<table class="table table-borderless table-striped">
   <thead class="custom-header">
     <tr>
       <th width="90%">Наименование</th>
@@ -38,7 +31,7 @@
   </thead>
   <tbody>
     {% for manufacturer in manufacturers %}
-    <tr>
+    <tr data-row-id="{{ manufacturer.pk }}"{% if manufacturer.pk == current_id %} id="current-row"{% endif %}>
       <td class="align-middle">{{ manufacturer.name }}</td>
       <td class="text-center align-middle">
         <a href="#" class="btn btn-outline-success btn-circle action-button text-center"
@@ -60,7 +53,4 @@
     {% endfor %}
   </tbody>
 </table>
-
-{% include 'pagination.html' %}
-
 {% endblock content %}

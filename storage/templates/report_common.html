@@ -10,11 +10,11 @@
           {% csrf_token %}
           <div class="form-floating mb-3">
             {{ report_common_form.text_filter }}
-            <label for="contract">Наименование</label>
+            <label for="{{ report_common_form.text_filter.id_for_label }}">Наименование</label>
           </div>
           <div class="form-floating mb-3">
             {{ report_common_form.category }}
-            <label for="contract">Категория</label>
+            <label for="{{ report_common_form.category.id_for_label }}">Категория</label>
           </div>
           <div class="form-check mb-3">
             {{ report_common_form.with_contract }}
@@ -35,9 +35,10 @@
 </div>
 
 <script>
-$('#with-contract').click(function () {
-  var checked = this.checked;
-  console.log(checked);
-  $('#contract').prop('disabled', !checked);
-});
+  (() => {
+    const form = document.querySelector('#report-common-modal form');
+    const withContract = form.elements.namedItem('with_contract');
+    const contract = form.elements.namedItem('contract');
+    withContract.addEventListener('change', () => { contract.disabled = !withContract.checked; });
+  })();
 </script>

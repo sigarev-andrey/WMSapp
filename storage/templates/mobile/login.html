@@ -7,6 +7,7 @@
   {% for field in form %}{% include 'mobile/field.html' %}{% endfor %}
   <button type="submit" class="button primary full-width">Войти</button>
 </form>
+{% include 'includes/palette_picker.html' %}
 <a class="desktop-link" href="{% url 'storage:login' %}?ui=desktop">Открыть полную версию</a>
 <a class="desktop-link" href="{% url 'storage:login' %}?ui=auto">Автовыбор интерфейса</a>
 {% endblock %}

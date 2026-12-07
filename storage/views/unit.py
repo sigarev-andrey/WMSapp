@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import UnitForm
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -7,24 +8,19 @@ from django.contrib import messages
 from ..models import Unit
 
 
-class UnitListView(PermissionRequiredMixin, ListView):
+class UnitListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_unit'
     model = Unit
     template_name = 'units.html'
     context_object_name = 'units'
-    paginate_by = 10
 
-class UnitCreateView(PermissionRequiredMixin, CreateView):
+class UnitCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = UnitListView
     permission_required = 'storage.add_unit'
     model = Unit
     form_class = UnitForm
     template_name = 'add_unit.html'
     success_url = reverse_lazy('storage:units')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Ед. изм. успешно добавлена')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())

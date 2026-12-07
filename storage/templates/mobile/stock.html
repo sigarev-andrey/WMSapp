@@ -1,6 +1,7 @@
 {% extends 'mobile/base.html' %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">Рабочее пространство</p><h1>Склад<span class="heading-dot">.</span></h1></div><span class="section-symbol">{% include 'mobile/icon.html' with name='box' %}</span></div>
+<p class="eyebrow">Рабочее пространство</p>
+<h1>Склад</h1>
 <p class="page-intro">Остатки оборудования и материалов</p>
 <nav class="segmented" aria-label="Вид остатков">
   <a href="?mode=all{% if common_mode_query %}&amp;{{ common_mode_query }}{% endif %}" {% if not by_contract %}aria-current="page"{% endif %}>Общий склад</a>

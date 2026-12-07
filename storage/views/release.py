@@ -1,9 +1,9 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import ReleaseForm, ItemInReleaseForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect, get_object_or_404
-from django.db import transaction
 from django.db.models import F
 from django.urls import reverse_lazy, reverse
 from django.contrib import messages
@@ -12,15 +12,14 @@ from ..models import Release, ItemInRelease, Item, Storage, Contract
 from ..logic import ReleaseService
 
 
-class ReleaseListView(PermissionRequiredMixin, ListView):
+class ReleaseListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_release'
     model = Release
     template_name = 'releases.html'
     context_object_name = 'releases'
-    paginate_by = 10
 
     def get_queryset(self):
-        supplies = Release.objects.all().order_by('-date')
+        supplies = Release.objects.order_by('-date', 'pk')
         filters = {
             'name__icontains': self.request.GET.get('text_filter')
         }
@@ -40,46 +39,35 @@ class ReleaseListView(PermissionRequiredMixin, ListView):
         return context
     
 
-class ReleaseDetailView(PermissionRequiredMixin, DetailView):
+class ReleaseDetailView(PermissionRequiredMixin, DesktopPaginationMixin, DetailView):
     permission_required = 'storage.view_iteminrelease'
     model = Release
     template_name = 'details_release.html'
     context_object_name = 'release'
-    paginate_by = 10
+
+    def get_pagination_queryset(self):
+        return self.object.iteminrelease_set.select_related('item').order_by('item', 'pk')
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        
-        # Получаем связанные объекты
-        items_list = self.object.iteminrelease_set.select_related('item').all()
-        
-        # Пагинация (get_page автоматически обрабатывает ошибки)
-        paginator = Paginator(items_list, self.paginate_by)
-        page_number = self.request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
-        
-        # Добавляем в контекст
-        context.update({
-            'items': page_obj,
-            'page_obj': page_obj,
-            'is_paginated': page_obj.has_other_pages(),
-            'paginator': paginator,
-        })
-        
-        return context
+        items_list = self.get_pagination_queryset()
+        paginator = Paginator(items_list, self.get_paginate_by(items_list))
+        page_obj = paginator.get_page(self.request.GET.get(self.page_kwarg, 1))
+        return super().get_context_data(
+            items=page_obj,
+            page_obj=page_obj,
+            is_paginated=page_obj.has_other_pages(),
+            paginator=paginator,
+            **kwargs,
+        )
 
 
-class ReleaseCreateView(PermissionRequiredMixin, CreateView):
+class ReleaseCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = ReleaseListView
     permission_required = 'storage.add_release'
     model = Release
     form_class = ReleaseForm
     template_name = 'add_release.html'
     success_url = reverse_lazy('storage:releases')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Выдача успешно добавлена')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())
@@ -123,7 +111,7 @@ class ReleaseDeleteView(PermissionRequiredMixin, DeleteView):
 
 
 class ItemInReleaseCreateView(PermissionRequiredMixin, CreateView):
-    permission_required = 'storage.create_iteminrelease'
+    permission_required = 'storage.add_iteminrelease'
     model = ItemInRelease
     form_class = ItemInReleaseForm
     template_name = 'add_item_in_release.html'
@@ -136,15 +124,13 @@ class ItemInReleaseCreateView(PermissionRequiredMixin, CreateView):
         form.instance.release = release
 
         try:
-            # use service layer
-            ReleaseService.add_item(
-                release, item, count
-            )
-            messages.success(self.request, 'Позиция успешно добавлена')    
+            line = ReleaseService.add_item(release, item, count)
         except Exception as e:
             messages.error(self.request, f'Ошибка: {e}')
+            return redirect('storage:details-release', pk=release.pk)
 
-        return redirect('storage:details-release', pk=release.pk)
+        url = reverse('storage:details-release', kwargs={'pk': release.pk})
+        return redirect(ReleaseDetailView.new_row_url(self.request, url, line.pk, document=release))
     
     def get_success_url(self):
         return reverse('storage:details-release', kwargs={'pk': self.object.release.pk})

@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import StaffForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -8,12 +9,12 @@ from django.contrib import messages
 from ..models import Staff
 
 
-class StaffListView(PermissionRequiredMixin, ListView):
+class StaffListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_staff'
     model = Staff
     template_name = 'staff.html'
     context_object_name = 'staff'
-    paginate_by = 10
+    reveal_filter_fields = ('name_filter', 'surname_filter', 'patronymic_filter')
 
     def get_queryset(self):
         staff = Staff.objects.all()
@@ -25,7 +26,7 @@ class StaffListView(PermissionRequiredMixin, ListView):
         filters = clean_filters(filters)
         if filters:
             staff = staff.filter(**filters)
-        staff = staff.order_by('name')
+        staff = staff.order_by('name', 'pk')
         return staff
     
     def get_context_data(self, **kwargs):
@@ -40,17 +41,13 @@ class StaffListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
 
-class StaffCreateView(PermissionRequiredMixin, CreateView):
+class StaffCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = StaffListView
     permission_required = 'storage.add_staff'
     model = Staff
     form_class = StaffForm
     template_name = 'add_staff.html'
     success_url = reverse_lazy('storage:staff')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Работник успешно добавлен')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())

@@ -1,8 +1,9 @@
 <div class="modal fade" id="add" tabindex="-1" aria-labelledby="add-category-label" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header bg-success">
+      <div class="modal-header">
         <h5 class="modal-title" id="add-category-label">Добавление категории</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <form action="{% url 'storage:add-category' %}" method="POST" class="form">
         <div class="modal-body">

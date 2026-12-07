@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import ManufacturerForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -8,12 +9,12 @@ from django.contrib import messages
 from ..models import Manufacturer
 
 
-class ManufacturerListView(PermissionRequiredMixin, ListView):
+class ManufacturerListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_manufacturer'
     model = Manufacturer
     template_name = 'manufacturers.html'
     context_object_name = 'manufacturers'
-    paginate_by = 10
+    reveal_filter_fields = ('text_filter',)
 
     def get_queryset(self):
         manufacturers = Manufacturer.objects.all()
@@ -35,17 +36,13 @@ class ManufacturerListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
     
-class ManufacturerCreateView(PermissionRequiredMixin, CreateView):
+class ManufacturerCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = ManufacturerListView
     permission_required = 'storage.add_manufacturer'
     model = Manufacturer
     form_class = ManufacturerForm
     template_name = 'add_manufacturer.html'
     success_url = reverse_lazy('storage:manufacturers')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Производитель успешно добавлен')
-        return response
     
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())

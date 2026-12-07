@@ -10,15 +10,15 @@
           {% csrf_token %}
           <div class="form-floating mb-3">
             {{ form.date }}
-            <label for="manufacturer_name">Дата поставки</label>
+            <label for="{{ form.date.id_for_label }}">Дата поставки</label>
           </div>
           <div class="form-floating mb-3">
             {{ form.contract }}
-            <label for="manufacturer_name">Договор</label>
+            <label for="{{ form.contract.id_for_label }}">Договор</label>
           </div>
           <div class="form-floating mb-3">
             {{ form.description }}
-            <label for="manufacturer_name">Описание</label>
+            <label for="{{ form.description.id_for_label }}">Описание</label>
           </div>
         </div>
         <div class="modal-footer">

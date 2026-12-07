@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
 from ..forms import ContractForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -8,12 +9,12 @@ from django.contrib import messages
 from ..models import Contract
 
 
-class ContractListView(PermissionRequiredMixin, ListView):
+class ContractListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     permission_required = 'storage.view_contract'
     model = Contract
     template_name = 'contracts.html'
     context_object_name = 'contracts'
-    paginate_by = 10
+    reveal_filter_fields = ('text_filter',)
 
     def get_queryset(self):
         contracts = Contract.objects.all()
@@ -23,7 +24,7 @@ class ContractListView(PermissionRequiredMixin, ListView):
         filters = clean_filters(filters)
         if filters:
             contracts = contracts.filter(**filters)
-        contracts = contracts.order_by('-date')
+        contracts = contracts.order_by('-date', 'pk')
         return contracts
     
     def get_context_data(self, **kwargs):
@@ -36,17 +37,13 @@ class ContractListView(PermissionRequiredMixin, ListView):
         context['filters'] = html_queries
         return context
 
-class ContractCreateView(PermissionRequiredMixin, CreateView):
+class ContractCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+    destination_view = ContractListView
     permission_required = 'storage.add_contract'
     model = Contract
     form_class = ContractForm
     template_name = 'add_contract.html'
     success_url = reverse_lazy('storage:contracts')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(self.request, 'Договор успешно добавлен')
-        return response
 
     def form_invalid(self, form):
         messages.error(self.request, form.errors.as_data())
