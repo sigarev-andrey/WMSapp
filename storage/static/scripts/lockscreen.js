@@ -9,9 +9,10 @@
   const TIMEOUT = 45000;
   const pending = new Map();
   const navigation = Symbol('navigation');
+  const initialLoad = Symbol('initial-load');
   let slowTimer;
-  let startedAt;
   let previousFocus;
+  let leavingPage = false;
 
   const dialog = document.createElement('dialog');
   dialog.id = 'wms-lockscreen';
@@ -42,13 +43,6 @@
     notice.hidden = false;
   }
 
-  function updateMessage() {
-    if (!pending.size) return;
-    const slow = Date.now() - startedAt >= SLOW_AFTER;
-    title.textContent = slow ? 'Ожидаем ответ сервера…' : pending.values().next().value.message;
-    description.textContent = slow ? 'Запрос занимает больше времени, чем обычно.' : 'Пожалуйста, подождите';
-  }
-
   function unlock() {
     window.clearTimeout(slowTimer);
     document.documentElement.classList.remove('wms-request-pending');
@@ -62,24 +56,26 @@
 
   function finish(key) {
     const request = pending.get(key);
-    if (!request) return;
+    if (!request || leavingPage) return;
     window.clearTimeout(request.timer);
     pending.delete(key);
-    if (pending.size) updateMessage();
-    else unlock();
+    if (!pending.size) unlock();
   }
 
   function begin(key, message, mutating = false, abort = null) {
-    if (pending.has(key)) return;
+    if (leavingPage || pending.has(key)) return;
     if (!pending.size) {
-      startedAt = Date.now();
       previousFocus = document.activeElement;
       notice.hidden = true;
       document.documentElement.classList.add('wms-request-pending');
+      dialog.toggleAttribute('data-page-loading', key === navigation || key === initialLoad);
       title.textContent = message;
       description.textContent = 'Пожалуйста, подождите';
       dialog.showModal();
-      slowTimer = window.setTimeout(updateMessage, SLOW_AFTER);
+      slowTimer = window.setTimeout(() => {
+        title.textContent = 'Ожидаем ответ сервера…';
+        description.textContent = 'Запрос занимает больше времени, чем обычно.';
+      }, SLOW_AFTER);
     }
     const timer = window.setTimeout(() => {
       // Native navigation has no completion event on the outgoing document.
@@ -90,8 +86,7 @@
         showError(mutating);
       }
     }, TIMEOUT);
-    pending.set(key, { message, mutating, timer });
-    updateMessage();
+    pending.set(key, { mutating, timer });
   }
 
   function hold(message, abort) {
@@ -100,21 +95,30 @@
     return () => finish(key);
   }
 
-  function reset() {
+  function clearRequestTimers() {
     for (const request of pending.values()) window.clearTimeout(request.timer);
-    pending.clear();
-    unlock();
-    notice.hidden = true;
   }
 
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); });
-  window.addEventListener('pageshow', (event) => { if (event.persisted) reset(); });
-  window.addEventListener('pagehide', reset);
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    leavingPage = false;
+    clearRequestTimers();
+    pending.clear();
+    unlock();
+    notice.hidden = true;
+  });
+  window.addEventListener('pagehide', () => {
+    // Keep the outgoing overlay visible until the browser paints the next document.
+    leavingPage = true;
+    window.clearTimeout(slowTimer);
+    clearRequestTimers();
+  });
 
   window.wmsLockscreen = { hold };
   if (document.readyState !== 'complete') {
-    const finishLoading = hold('Загружаем страницу…');
-    window.addEventListener('load', finishLoading, { once: true });
+    begin(initialLoad, 'Загружаем страницу…');
+    window.addEventListener('load', () => finish(initialLoad), { once: true });
   }
 
   function localURL(value) {
@@ -170,8 +174,9 @@
     begin(navigation, 'Загружаем страницу…');
   });
 
-  if (window.jQuery) {
+  function bindJQuery() {
     const $ = window.jQuery;
+    if (!$) return;
     // jQuery .submit() triggers a synthetic event before native form.submit().
     // Native events are handled above and must not be counted twice.
     $(window).on('submit.wmsLockscreen', (event) => {
@@ -187,5 +192,11 @@
       if (request && error !== 'abort') showError(request.mutating);
     });
     $(document).on('ajaxComplete.wmsLockscreen', (_event, xhr) => { finish(xhr); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindJQuery, { once: true });
+  } else {
+    bindJQuery();
   }
 })();

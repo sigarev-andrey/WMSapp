@@ -26,6 +26,7 @@ dialog.wms-lockscreen::backdrop {
   background: rgb(243 245 243 / 94%);
   background: color-mix(in srgb, var(--ui-background, #f3f5f3) 94%, transparent);
 }
+dialog.wms-lockscreen[data-page-loading]::backdrop { background: var(--ui-background, #f3f5f3); }
 .wms-lockscreen-content { width: 100%; max-width: 360px; }
 .wms-lockscreen-spinner {
   width: 44px;

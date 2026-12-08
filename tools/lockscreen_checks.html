@@ -5,13 +5,14 @@
 <title>Проверки блокировки WMS</title>
 <link rel="stylesheet" href="/static/css/lockscreen.css">
 <script src="https://code.jquery.com/jquery-3.7.0.min.js" defer></script>
-<script src="/static/scripts/lockscreen.js" defer></script>
 <style>
   body { max-width: 800px; margin: 32px auto; padding: 0 20px; font: 16px/1.5 system-ui; color: #132c38; background: #f3f5f3; }
   button, input { padding: 12px; margin: 4px; font: inherit; }
   .fixtures { margin-top: 24px; padding: 16px; border: 1px solid #cedbd5; }
   .pass { color: #266c60; } .fail { color: #a31e1e; }
 </style>
+<body>
+<script src="/static/scripts/lockscreen.js"></script>
 <h1>Блокировка запросов</h1>
 <p>Локальные проверки в настоящем браузере, с реальными AJAX и таймерами. Занимают около 50 секунд.</p>
 <button id="run" type="button">Запустить проверки</button>
@@ -139,8 +140,18 @@ window.addEventListener('DOMContentLoaded', () => {
     await check('Обычная ссылка включает блокировку, возврат назад снимает её', () => {
       link.click();
       assert(dialog.open, 'Navigation not handled');
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      assert(dialog.open, 'Outgoing page unlocked before the new page was shown');
       reset();
       assert(!dialog.open && !document.documentElement.classList.contains('wms-request-pending'), 'Back navigation remained locked');
+    });
+    await check('Один индикатор на время загрузки страницы и таблицы', () => {
+      const pageReady = window.wmsLockscreen.hold('Загружаем страницу…');
+      const tableReady = window.wmsLockscreen.hold('Загружаем таблицу…');
+      pageReady();
+      assert(dialog.open && dialog.querySelector('h2').textContent === 'Загружаем страницу…', 'Loading indicator changed before the table was ready');
+      tableReady();
+      assert(!dialog.open, 'Page remained blocked after the table was ready');
     });
     await check('Якорь, download, Ctrl+клик и внешний адрес исключены', () => {
       link.href = '#results'; link.click();
@@ -195,4 +206,5 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 });
 </script>
+</body>
 </html>
