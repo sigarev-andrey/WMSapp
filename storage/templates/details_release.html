@@ -23,29 +23,26 @@
       <th class="text-center" width="15%">Договор</th>
       <th class="text-center" width="13%">Ед. изм.</th>
       <th class="text-center" width="7%">Кол-во</th>
-      <th class="text-center" width="8%">Действия</th>
+      <th class="text-center" width="8%">Удалить</th>
     </tr>
   </thead>
   <tbody>
     {% for i in items %}
     <tr data-row-id="{{ i.pk }}"{% if i.pk == current_id %} id="current-row"{% endif %}>
-      <td class="align-middle">{{ i.item.item }}</td>
+      <td class="align-middle">
+        {% include 'includes/item_movements_link.html' with item=i.item.item source='release' document_id=release.pk can_view_document=perms.storage.view_release %}
+      </td>
       <td class="align-middle text-center" title="{{ i.item.contract }}">{{ i.item.contract.short_number }}</td>
       <td class="align-middle text-center">{{ i.item.item.unit }}</td>
       <td class="align-middle text-center">{{ i.count }}</td>
       <td class="align-middle text-center">
-        <div class="desktop-row-actions justify-content-center">
-          {% if perms.storage.view_item and perms.storage.view_release %}
-            {% include 'includes/item_movements_action.html' with item_id=i.item.item_id source='release' document_id=release.pk %}
-          {% endif %}
-          <a href="#" class="btn btn-outline-danger btn-circle action-button text-center"
-            data-action="delete"
-            data-url="{% url 'storage:delete-item-from-release' i.pk %}"
-            data-target="iteminrelease"
-            title="Удалить позицию">
-            <i class="fa fa-trash"></i>
-          </a>
-        </div>
+        <a href="#" class="btn btn-outline-danger btn-circle action-button text-center"
+          data-action="delete"
+          data-url="{% url 'storage:delete-item-from-release' i.pk %}"
+          data-target="iteminrelease"
+          title="Удалить позицию">
+          <i class="fa fa-trash"></i>
+        </a>
       </td>
     </tr>
     {% endfor %}

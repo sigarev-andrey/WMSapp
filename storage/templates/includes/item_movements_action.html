@@ -1,7 +1,0 @@
-{% load item_card_link from storage_extras %}
-{% item_card_link item_id source mobile=mobile document_id=document_id as movements_url %}
-{% if mobile %}
-  <a class="button secondary compact" href="{{ movements_url }}">{% include 'mobile/icon.html' with name='chart' %} Движения</a>
-{% else %}
-  <a class="btn desktop-action view" href="{{ movements_url }}" aria-label="Движения позиции" title="Движения позиции">{% include 'mobile/icon.html' with name='chart' %}</a>
-{% endif %}

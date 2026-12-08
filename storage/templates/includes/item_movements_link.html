@@ -1,0 +1,6 @@
+{% load item_card_link from storage_extras %}
+{% if perms.storage.view_item and can_view_document %}
+  <a class="item-card-link" href="{% item_card_link item.pk source mobile=mobile document_id=document_id %}">{{ item }}</a>
+{% else %}
+  {{ item }}
+{% endif %}

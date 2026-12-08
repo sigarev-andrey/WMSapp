@@ -163,7 +163,8 @@ class ItemCardTests(TestCase):
                     })
                     movements_url = f'{detail_url}?{movement_query}'
                     document = self.client.get(f'{document_url}?{query}')
-                    self.assertContains(document, f'href="{escape(movements_url)}"', count=2 if source == 'release' else 1)
+                    link = f'<a class="item-card-link" href="{escape(movements_url)}">{escape(str(self.item))}</a>'
+                    self.assertContains(document, link, html=True, count=2 if source == 'release' else 1)
 
                     card = self.client.get(movements_url)
                     self.assertTrue(card.context['movements_open'])
