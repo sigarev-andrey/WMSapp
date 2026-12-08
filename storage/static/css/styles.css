@@ -286,7 +286,7 @@
 
 .desktop-table-pagination .page-item { flex-shrink: 0; }
 
-.desktop-ui .item-card-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.desktop-ui .item-card-link { color: inherit; text-decoration: none; }
 .desktop-ui .item-card-link:hover { color: var(--ui-active); }
 
 .desktop-ui .table {

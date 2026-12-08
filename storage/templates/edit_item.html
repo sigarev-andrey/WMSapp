@@ -38,6 +38,7 @@
             <label for="unit_name">Ед. Изм.</label>
           </div>
           {% include 'includes/item_media_field.html' with field=form.photo %}
+          {% if form.existing_photo %}{% include 'includes/item_media_field.html' with field=form.existing_photo %}{% endif %}
         </div>
         <div class="modal-footer">
           <button type="submit" class="btn btn-outline-success">Изменить</button>

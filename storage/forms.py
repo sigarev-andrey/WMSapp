@@ -1,7 +1,8 @@
 from django import forms
 from django.forms import ModelForm
-from django.db.models import F
-from django.db.models.functions import Coalesce
+from django.db.models import CharField, F, Min, Value
+from django.db.models.functions import Coalesce, Concat
+from .item_media import ExistingPhotoSelect
 from .models import *
 
 
@@ -135,7 +136,9 @@ class CategoryForm(ModelForm):
         fields = ['name']
 
 class ItemForm(ModelForm):
-    def __init__(self, *args, **kwargs):
+    existing_photo = forms.ChoiceField(label='Уже загруженное фото', required=False, widget=ExistingPhotoSelect)
+
+    def __init__(self, *args, can_select_photo=False, **kwargs):
         super().__init__(*args, **kwargs)
         for field in iter(self.fields):
             self.fields[field].widget.attrs.update({
@@ -157,6 +160,31 @@ class ItemForm(ModelForm):
             'id': 'unit_name',
             'placeholder': 'Ед. изм.'
         })
+        if not can_select_photo:
+            self.fields.pop('existing_photo')
+            return
+
+        photos = (Item.objects.exclude(photo='').values('photo')
+                  .annotate(label=Min(Concat('manufacturer__name', Value(' '), 'article', output_field=CharField())))
+                  .order_by('label', 'photo').values_list('photo', 'label'))
+        choices = [(path, label.strip()) for path, label in photos]
+        if not choices and not self.data.get(self.add_prefix('existing_photo')):
+            self.fields.pop('existing_photo')
+            return
+        self.fields['existing_photo'].choices = [('', 'Выберите фото позиции'), *choices]
+        self.fields['existing_photo'].widget.attrs['class'] = 'form-select'
+
+    def clean(self):
+        data = super().clean()
+        existing_photo = data.get('existing_photo')
+        if existing_photo:
+            if self.add_prefix('photo') in self.files or data.get('photo') is False:
+                self.add_error('existing_photo', 'Выберите одно действие для фотографии.')
+            elif not self.instance.photo.storage.exists(existing_photo):
+                self.add_error('existing_photo', 'Это фото недоступно. Выберите другое.')
+            else:
+                data['photo'] = existing_photo
+        return data
 
     class Meta:
         model = Item

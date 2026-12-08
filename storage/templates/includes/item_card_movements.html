@@ -11,7 +11,7 @@
     {% endif %}
   </div>
   {% if can_view_movements %}
-    <form class="item-card-filters" method="get" aria-label="Фильтры движений">
+    <form class="item-card-filters" method="get" aria-label="Фильтры движений"{% if not mobile_card and not chart_view %} data-table-filter{% endif %}>
       {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
       {% if return_query %}<input type="hidden" name="return_query" value="{{ return_query }}">{% endif %}
       {% if mobile_card %}<input type="hidden" name="section" value="movements">{% endif %}
@@ -24,24 +24,43 @@
     {% if not movement_filters.errors %}
       {% if chart_view %}
         {% if movement_chart %}
-          <div class="item-card-chart" role="group" aria-label="Движения по месяцам, {{ item.unit }}">
-            {% for period in movement_chart %}
-              <div class="item-card-period">
-                <h3>{{ period.month|date:'F Y' }}</h3>
-                <dl>
-                  {% for series in period.series %}
-                    <div class="item-card-series">
-                      <dt>{{ series.label }}</dt>
-                      <dd>
-                        <span class="item-card-bar-track" aria-hidden="true">{% if series.count %}<span class="item-card-bar item-card-{{ series.kind }}" style="--bar-width: {{ series.width|unlocalize }}%"></span>{% endif %}</span>
-                        <span>{{ series.count }} {{ item.unit }}</span>
-                      </dd>
-                    </div>
-                  {% endfor %}
-                </dl>
-              </div>
-            {% endfor %}
-          </div>
+          <figure class="item-card-chart">
+            <figcaption class="item-card-chart-legend">
+              <span class="item-card-supply">Поступления</span>
+              <span class="item-card-release">Выдачи</span>
+              <span class="item-card-chart-unit">{{ item.unit }}</span>
+            </figcaption>
+            <div class="item-card-chart-scroll" tabindex="0" role="region" aria-label="Временная шкала движений по месяцам">
+              <ol class="item-card-timeline">
+                {% for period in movement_chart %}
+                  <li class="item-card-period">
+                    <time class="item-card-month" datetime="{{ period.month|date:'Y-m' }}">{{ period.month|date:'M Y' }}</time>
+                    <dl class="item-card-bars">
+                      {% for series in period.series %}
+                        <div class="item-card-column item-card-{{ series.kind }}">
+                          <dt class="item-card-chart-label">{{ series.label }}</dt>
+                          <dd style="--bar-height: {{ series.height|unlocalize }}%">
+                            {% if series.count is None %}
+                              <span aria-hidden="true">—</span><span class="item-card-chart-label">Нет данных в текущем представлении</span>
+                            {% else %}
+                              <span class="item-card-bar-value">{{ series.count|unlocalize }}</span>
+                              {% if series.count %}<span class="item-card-bar" aria-hidden="true"></span>{% endif %}
+                            {% endif %}
+                          </dd>
+                        </div>
+                      {% endfor %}
+                    </dl>
+                  </li>
+                {% endfor %}
+              </ol>
+            </div>
+          </figure>
+          {% if movement_chart.has_other_pages %}
+            <nav class="item-card-switch item-card-chart-pages" aria-label="Период графика">
+              {% if movement_chart.has_next %}<a rel="next" href="?{{ chart_query }}&amp;page={{ movement_chart.next_page_number|unlocalize }}">Раньше</a>{% endif %}
+              {% if movement_chart.has_previous %}<a rel="prev" href="?{{ chart_query }}&amp;page={{ movement_chart.previous_page_number|unlocalize }}">Позже</a>{% endif %}
+            </nav>
+          {% endif %}
         {% else %}
           <p class="item-card-empty">Движений за выбранный период нет.</p>
         {% endif %}
@@ -58,7 +77,8 @@
           </ul>
           {% include 'mobile/pagination.html' with page_obj=movement_page page_query=table_query %}
         {% else %}
-          <div class="item-card-table">
+          <div class="item-card-table desktop-table-scroll" tabindex="0" role="region" aria-label="Таблица движений"
+               data-page-size="{{ movement_page.paginator.per_page|unlocalize }}" data-page-number="{{ movement_page.number|unlocalize }}" data-total-rows="{{ movement_page.paginator.count|unlocalize }}">
             <table class="table table-striped" aria-label="История движений">
               <thead class="custom-header"><tr><th scope="col">Дата</th><th scope="col">Операция</th><th scope="col">Документ</th><th scope="col">Договор</th><th scope="col" class="text-end">Количество, {{ item.unit }}</th></tr></thead>
               <tbody>
@@ -74,7 +94,7 @@
               </tbody>
             </table>
           </div>
-          {% include 'pagination.html' with page_obj=movement_page is_paginated=movement_page.has_other_pages pagination_pages=movement_pages pagination_query=table_query %}
+          <div class="desktop-table-pagination item-card-table-pagination">{% if movement_page.has_other_pages %}{% include 'pagination.html' with page_obj=movement_page is_paginated=True pagination_pages=movement_pages pagination_query=table_query %}{% endif %}</div>
         {% endif %}
       {% else %}
         <p class="item-card-empty">Движений за выбранный период нет.</p>

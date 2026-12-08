@@ -19,6 +19,7 @@
   {% include 'includes/appearance_assets.html' %}
   <link rel="stylesheet" href="{% gui_static 'css/styles.css' %}">
   <script src="{% gui_static 'scripts/crud_actions.js' %}" defer></script>
+  <script src="{% gui_static 'scripts/item_photo_picker.js' %}" defer></script>
   <script src="{% gui_static 'scripts/nav_panel.js' %}" defer></script>
   <script src="{% gui_static 'scripts/table_layout.js' %}" defer></script>
   {% include 'includes/lockscreen_assets.html' %}
@@ -51,9 +52,9 @@
         data-page-number="{{ page_obj.number|unlocalize }}" data-total-rows="{{ page_obj.paginator.count|unlocalize }}"{% endif %}>
         {% block content %}{% endblock content %}
       </div>
-      <div class="desktop-table-pagination">
-        {% include 'pagination.html' %}
-      </div>
+      {% block table_pagination %}
+        <div class="desktop-table-pagination">{% include 'pagination.html' %}</div>
+      {% endblock table_pagination %}
     </main>
   </div>
 </body>

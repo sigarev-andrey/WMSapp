@@ -50,6 +50,16 @@ class ItemCardImageUpload(forms.ImageField):
         return image
 
 
+class ExistingPhotoSelect(forms.Select):
+    template_name = 'includes/existing_photo_select.html'
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        if value:
+            option['attrs']['data-photo-url'] = reverse('storage:item-card-image', kwargs={'name': value})
+        return option
+
+
 class ItemCardImageField(models.ImageField):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault('storage', ItemCardStorage())

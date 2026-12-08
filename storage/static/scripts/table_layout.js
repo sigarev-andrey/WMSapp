@@ -2,8 +2,10 @@
   const viewport = document.querySelector('.desktop-table-scroll[data-page-size]');
   if (!viewport) return;
 
-  const pagination = document.querySelector('.desktop-table-pagination');
-  const filterForm = document.querySelector('.desktop-filter-panel form');
+  const pagination = viewport.parentElement.querySelector(':scope > .desktop-table-pagination');
+  if (!pagination) return;
+  const filterForm = viewport.parentElement.querySelector(':scope > form[data-table-filter]')
+    || document.querySelector('.desktop-filter-panel form');
   let filterPageSize;
   if (filterForm) {
     filterPageSize = document.createElement('input');
@@ -28,6 +30,11 @@
       viewport.clientHeight,
       window.innerHeight - viewport.getBoundingClientRect().top - pagination.offsetHeight,
     ) - header.getBoundingClientRect().height;
+    const totalRows = Number(viewport.dataset.totalRows);
+    if (pagination.classList.contains('item-card-table-pagination') && pagination.offsetHeight
+        && totalRows <= 50 && totalRows * rowHeight <= availableHeight + pagination.offsetHeight) {
+      return Math.max(1, totalRows);
+    }
     return Math.max(1, Math.min(50, Math.floor(availableHeight / rowHeight)));
   }
 
@@ -72,7 +79,7 @@
       if (controller.signal.aborted || rowsThatFit() !== pageSize) return;
 
       const nextViewport = page.querySelector('.desktop-table-scroll[data-page-size]');
-      const nextPagination = page.querySelector('.desktop-table-pagination');
+      const nextPagination = nextViewport?.parentElement.querySelector(':scope > .desktop-table-pagination');
       if (!nextViewport || !nextPagination) return;
 
       if (currentRow && !nextViewport.querySelector('#current-row')) {

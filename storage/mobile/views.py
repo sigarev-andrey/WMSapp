@@ -302,10 +302,12 @@ def directory_form(request, kind, pk=None):
     model, form_class, title, _ = config(DIRECTORIES, kind)
     require_permission(request, model, 'change' if pk else 'add')
     instance = get_object_or_404(model, pk=pk) if pk else None
+    form_options = {'can_select_photo': can(request, models.Item)} if kind == 'items' else {}
     form = prepare_form(form_class(
         request.POST if request.method == 'POST' else None,
         request.FILES if request.method == 'POST' else None,
         instance=instance,
+        **form_options,
     ))
     if request.method == 'POST' and form.is_valid():
         form.save()

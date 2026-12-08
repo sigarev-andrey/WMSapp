@@ -6,9 +6,10 @@
 {% block table_title %}{{ title }}{% endblock %}
 {% block content_label %}Карточка позиции{% endblock %}
 {% block buttons %}<a class="btn desktop-filter-button" href="{{ back_url }}">{% include 'mobile/icon.html' with name='back' %} Назад к списку</a>{% endblock %}
+{% block table_pagination %}{% endblock table_pagination %}
 
 {% block content %}
-  <div class="item-card-detail">
+  <div class="item-card-detail{% if not chart_view %} item-card-with-table{% endif %}">
     {% include 'includes/item_card_overview.html' %}
     {% include 'includes/item_card_movements.html' %}
   </div>

@@ -6,6 +6,9 @@
   min-width: 0;
 }
 
+.desktop-ui .item-card-with-table { display: flex; flex-direction: column; min-height: 100%; }
+.desktop-ui .item-card-with-table .item-card-movements { display: flex; flex: 1; flex-direction: column; }
+
 .item-card-overview,
 .item-card-movements {
   min-width: 0;
@@ -126,8 +129,15 @@
 .item-card-filter-button { margin-top: 1.5rem; }
 .item-card-filters .errorlist { margin: 0; padding-inline-start: 1.1rem; color: var(--ui-danger); font-size: .85rem; }
 .item-card-empty { margin: 0; color: var(--ui-muted); }
-.item-card-table { overflow-x: auto; }
-.item-card-table table { margin-bottom: 10px; }
+.item-card-table {
+  --desktop-row-height: clamp(50px, 6.5vh, 56px);
+  flex: 1 0 96px;
+  overflow: auto;
+  border-radius: 0;
+}
+.item-card-table table { margin-bottom: 0; }
+.item-card-table td { line-height: 1.15; white-space: nowrap; }
+.item-card-table-pagination:empty { display: none; }
 .item-card-table a, .item-card-history a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .item-card-quantity { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .item-card-contracts { display: block; color: var(--ui-muted); overflow-wrap: anywhere; }
@@ -139,16 +149,71 @@
 .item-card-history li > div:not(.item-card-contracts) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
 .item-card-history .item-card-contracts { font-size: .85rem; }
 
-.item-card-chart { display: grid; gap: 10px; }
-.item-card-period { padding-top: 8px; border-top: 1px solid var(--ui-border); }
-.item-card-period h3 { margin: 0 0 4px; font-size: .95rem; text-transform: capitalize; }
-.item-card-period dl { display: grid; gap: 3px; margin: 0; }
-.item-card-series, .item-card-series dd { display: grid; align-items: center; gap: 0 9px; margin: 0; }
-.item-card-series { grid-template-columns: 7rem minmax(0, 1fr); }
-.item-card-series dt { font-weight: 500; font-size: .85rem; }
-.item-card-series dd { grid-template-columns: minmax(0, 1fr) minmax(4rem, max-content); font-size: .85rem; }
-.item-card-bar-track { height: 9px; background: var(--ui-stripe); }
-.item-card-bar { display: block; width: var(--bar-width); min-width: 1px; height: 100%; background: currentColor; }
+.item-card-chart { margin: 0; }
+.item-card-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; font-size: .85rem; }
+.item-card-chart-legend :is(.item-card-supply, .item-card-release)::before {
+  display: inline-block;
+  width: .65em;
+  height: .65em;
+  margin-inline-end: .4em;
+  border-radius: 2px;
+  background: currentColor;
+  content: '';
+}
+.item-card-chart-unit { color: var(--ui-muted); }
+.item-card-chart-scroll { position: relative; overflow-x: auto; padding: 4px 0 6px; }
+.item-card-timeline {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(6.25rem, 1fr);
+  width: max-content;
+  min-width: min(100%, 42rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item-card-period { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.item-card-month {
+  grid-row: 2;
+  padding: 0 4px;
+  color: var(--ui-muted);
+  font-size: .82rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.item-card-month::before { display: block; width: 1px; height: 4px; margin: 0 auto 3px; background: var(--ui-border); content: ''; }
+.item-card-bars {
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  gap: .35rem;
+  height: clamp(9rem, 27vh, 14rem);
+  margin: 0;
+  padding: 1.5rem .35rem 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+.item-card-column { min-width: 2.5rem; }
+.item-card-column dd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  margin: 0;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.item-card-bar-value { padding-bottom: 2px; color: var(--ui-fg); font-weight: 650; }
+.item-card-bar {
+  flex: 0 0 var(--bar-height);
+  width: 1.55rem;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: currentColor;
+}
+.item-card-chart-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.item-card-chart-pages { margin-top: 6px; }
 
 .app-main .item-card-overview { align-items: start; }
 .app-main .item-card-photo { margin-inline: auto; }
@@ -161,5 +226,4 @@
 @media (max-width: 420px) {
   .item-card-facts { column-gap: 8px; }
   .item-card-filters > div { flex: 1 1 105px; }
-  .item-card-series { grid-template-columns: 6rem minmax(0, 1fr); }
 }

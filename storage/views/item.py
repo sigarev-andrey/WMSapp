@@ -47,7 +47,14 @@ class ItemListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
         return context
 
 
-class ItemCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class ItemPhotoSelectionMixin:
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['can_select_photo'] = self.request.user.has_perm('storage.view_item')
+        return kwargs
+
+
+class ItemCreateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, RevealCreatedRowMixin, CreateView):
     destination_view = ItemListView
     permission_required = 'storage.add_item'
     model = Item
@@ -60,7 +67,7 @@ class ItemCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView)
         return redirect('storage:items')
 
 
-class ItemUpdateView(PermissionRequiredMixin, UpdateView):
+class ItemUpdateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, UpdateView):
     permission_required = 'storage.change_item'
     model = Item
     form_class = ItemForm

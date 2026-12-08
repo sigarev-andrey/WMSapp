@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from django import forms
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_safe
 
 from ..item_media import IMAGE_CONTENT_TYPES
 from ..models import Item, ItemInRelease, ItemInSupply, Manufacturer, Storage
+from .pagination import desktop_page_size
 
 
 MOVEMENT_LABELS = {'supply': 'Поступление', 'release': 'Выдача'}
@@ -60,22 +62,32 @@ def movement_rows(kind, lines):
     return lines.order_by().annotate(**fields).values(*fields)
 
 
-def movement_chart(sources):
+def movement_chart(sources, page_number):
     periods = {}
     for kind, lines in sources.items():
         buckets = (lines.order_by().annotate(month=TruncMonth(f'{kind}__date'))
                    .values('month').annotate(total=Sum('count')))
         for entry in buckets:
-            totals = periods.setdefault(entry['month'], {'supply': 0, 'release': 0})
-            totals[kind] = entry['total']
-    scale = max((max(totals.values()) for totals in periods.values()), default=1) or 1
-    return [
-        {'month': month, 'series': [
-            {'kind': kind, 'label': label, 'count': totals[kind], 'width': round(100 * totals[kind] / scale, 2)}
-            for kind, label in MOVEMENT_LABELS.items() if kind in sources
-        ]}
-        for month, totals in sorted(periods.items(), reverse=True)
-    ]
+            month = entry['month']
+            index = month.year * 12 + month.month - 1
+            periods.setdefault(index, {})[kind] = entry['total']
+    if not periods:
+        return None
+
+    scale = max(max(totals.values()) for totals in periods.values()) or 1
+    page = Paginator(range(max(periods), min(periods) - 1, -1), 12).get_page(page_number)
+    ticks = []
+    for index in reversed(page.object_list):
+        year, month = divmod(index, 12)
+        totals = periods.get(index, {})
+        series = []
+        for kind, label in MOVEMENT_LABELS.items():
+            count = totals.get(kind, 0) if kind in sources else None
+            series.append({'kind': kind, 'label': label, 'count': count,
+                           'height': round(100 * (count or 0) / scale, 4)})
+        ticks.append({'month': date(year, month + 1, 1), 'series': series})
+    page.object_list = ticks
+    return page
 
 
 def list_origin(request, mobile):
@@ -120,7 +132,11 @@ def card_movements(request, item, query, mobile):
     for key in filters.fields:
         if request.GET.get(key):
             query[key] = request.GET[key]
-    context['table_query'] = query.urlencode()
+    page_size = 15 if mobile else desktop_page_size(request)
+    table_query = query.copy()
+    if not mobile and 'page_size' in request.GET:
+        table_query['page_size'] = page_size
+    context['table_query'] = table_query.urlencode()
     chart_query = query.copy()
     chart_query['view'] = 'chart'
     context['chart_query'] = chart_query.urlencode()
@@ -140,13 +156,13 @@ def card_movements(request, item, query, mobile):
         sources[kind] = lines
 
     if chart:
-        context['movement_chart'] = movement_chart(sources)
+        context['movement_chart'] = movement_chart(sources, request.GET.get('page'))
         return context
 
     first, *rest = [movement_rows(kind, lines) for kind, lines in sources.items()]
     rows = first.union(*rest, all=True) if rest else first
     rows = rows.order_by('-movement_date', 'movement_kind', '-document_id', '-line_id')
-    page = Paginator(rows, 15).get_page(request.GET.get('page'))
+    page = Paginator(rows, page_size).get_page(request.GET.get('page'))
     for row in page:
         kind = row['movement_kind']
         document_id = row['document_id']

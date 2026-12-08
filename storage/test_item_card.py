@@ -70,14 +70,35 @@ class ItemCardTests(TestCase):
         chart = self.client.get(self.desktop, params)
         series = chart.context['movement_chart'][0]['series']
         self.assertEqual([(entry['kind'], entry['count']) for entry in series], [('supply', 20), ('release', 7)])
+        self.assertContains(chart, '<span class="item-card-bar-value">20</span>', html=True)
+        self.assertContains(chart, '<span class="item-card-bar-value">7</span>', html=True)
         params.update({'section': 'movements', 'start_date': '2026-10-10', 'movement': 'release'})
         chart = self.client.get(self.mobile, params)
-        self.assertEqual([entry['count'] for entry in chart.context['movement_chart'][0]['series']], [7])
+        self.assertEqual([entry['count'] for entry in chart.context['movement_chart'][0]['series']], [None, 7])
         params.pop('view')
         history = self.client.get(self.mobile, params)
         self.assertEqual([row['quantity'] for row in history.context['movement_page']], [7])
         invalid = self.client.get(self.desktop, {'start_date': '2026-10-12', 'end_date': '2026-10-02'})
         self.assertContains(invalid, 'Конечная дата должна быть не раньше начальной.')
+
+    def test_chart_keeps_empty_months_and_the_same_scale_across_pages(self):
+        earlier = Supply.objects.create(date=date(2025, 9, 3), contract=self.receiving)
+        ItemInSupply.objects.create(item=self.item, supply=earlier, count=100)
+
+        latest = self.client.get(self.desktop, {'view': 'chart', 'start_date': '2025-09-01'})
+        ticks = list(latest.context['movement_chart'])
+        self.assertEqual(len(ticks), 12)
+        self.assertEqual(ticks[0]['month'], date(2025, 11, 1))
+        self.assertEqual([entry['count'] for entry in ticks[0]['series']], [0, 0])
+        self.assertEqual(ticks[-1]['month'], date(2026, 10, 1))
+        self.assertEqual([entry['height'] for entry in ticks[-1]['series']], [20, 7])
+        self.assertContains(latest, 'view=chart&amp;page=2')
+
+        older = self.client.get(self.desktop, {'view': 'chart', 'start_date': '2025-09-01', 'page': 2})
+        ticks = list(older.context['movement_chart'])
+        self.assertEqual([tick['month'] for tick in ticks], [date(2025, 9, 1), date(2025, 10, 1)])
+        self.assertEqual([entry['height'] for entry in ticks[0]['series']], [100, 0])
+        self.assertContains(older, 'view=chart&amp;page=1')
 
     def test_combined_history_paginates_movements_with_the_same_date(self):
         ItemInSupply.objects.bulk_create([
@@ -88,6 +109,20 @@ class ItemCardTests(TestCase):
         second = self.client.get(self.desktop, {'start_date': '2026-10-02', 'page': 2})
         self.assertEqual([row['quantity'] for row in second.context['movement_page']], [1, 20])
         self.assertContains(second, 'start_date=2026-10-02')
+
+    def test_desktop_table_accepts_fitted_page_size_and_preserves_filters(self):
+        self.assertContains(self.client.get(self.desktop),
+                            '<div class="desktop-table-pagination item-card-table-pagination"></div>', html=True)
+        params = {'start_date': '2026-10-02', 'page_size': 1}
+        desktop = self.client.get(self.desktop, params)
+        self.assertContains(desktop, 'data-page-size="1"')
+        self.assertContains(desktop, 'data-total-rows="2"')
+        self.assertContains(desktop, 'page=2&amp;start_date=2026-10-02&amp;page_size=1')
+        self.assertEqual([row['quantity'] for row in desktop.context['movement_page']], [7])
+        later_page = self.client.get(self.desktop, {**params, 'page': 2})
+        self.assertEqual([row['quantity'] for row in later_page.context['movement_page']], [20])
+        mobile = self.client.get(self.mobile, {**params, 'section': 'movements'})
+        self.assertEqual([row['quantity'] for row in mobile.context['movement_page']], [7, 20])
 
     def test_stock_links_keep_origin_filters_and_auto_switch_to_mobile(self):
         stock_url = reverse('storage:storage_with_contract')
@@ -112,7 +147,8 @@ class ItemCardTests(TestCase):
         self.assertNotContains(card, 'На складе')
         self.assertEqual([row['movement_kind'] for row in card.context['movement_page']], ['supply'])
         chart = self.client.get(self.mobile, {'section': 'movements', 'view': 'chart'})
-        self.assertEqual([entry['kind'] for entry in chart.context['movement_chart'][0]['series']], ['supply'])
+        series = chart.context['movement_chart'][0]['series']
+        self.assertEqual([(entry['kind'], entry['count']) for entry in series], [('supply', 20), ('release', None)])
         limited.user_permissions.clear()
         self.assertEqual(self.client.get(self.desktop).status_code, 403)
 
@@ -165,3 +201,29 @@ class ItemCardTests(TestCase):
             self.client.force_login(self.user)
             self.client.post(edit, {**fields, 'photo-clear': 'on'})
             self.assertEqual(self.client.get(photo_url).status_code, 404)
+
+    def test_existing_photo_can_be_shared_from_desktop_and_mobile(self):
+        with TemporaryDirectory() as directory, override_settings(ITEM_CARD_MEDIA_ROOT=directory):
+            self.item.photo.save('shared.png', png_upload('shared.png'))
+            photo = self.item.photo
+            edit = reverse('storage:edit-item', args=[self.empty_item.pk])
+            fields = {'article': self.empty_item.article, 'category': self.category.pk, 'unit': self.unit.pk}
+            self.assertContains(self.client.get(edit), f'data-photo-url="{photo.url}"')
+            self.assertEqual(self.client.post(edit, {**fields, 'existing_photo': photo.name}).status_code, 302)
+            self.empty_item.refresh_from_db()
+            self.assertEqual(self.empty_item.photo.name, photo.name)
+
+            mobile_add = reverse('mobile:directory-add', args=['items'])
+            self.assertContains(self.client.get(mobile_add), f'value="{photo.name}"', count=1)
+            wrong = self.client.post(mobile_add, {**fields, 'article': 'OTHER', 'existing_photo': 'item/unknown.png'})
+            self.assertTrue(wrong.context['form'].errors.get('existing_photo'))
+            result = self.client.post(mobile_add, {**fields, 'article': 'OTHER', 'existing_photo': photo.name})
+            self.assertEqual(result.status_code, 302)
+            self.assertEqual(Item.objects.get(article='OTHER').photo.name, photo.name)
+            self.assertEqual(photo.storage.listdir('item')[1], [photo.name.split('/')[-1]])
+
+            self.item.photo = ''
+            self.item.save(update_fields=['photo'])
+            shared = self.client.get(photo.url)
+            self.assertEqual(shared.status_code, 200)
+            shared.close()

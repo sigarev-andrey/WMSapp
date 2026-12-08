@@ -5,6 +5,14 @@ from django.core.exceptions import TooManyFieldsSent, ValidationError
 from django.http import QueryDict
 
 
+def desktop_page_size(request, default=15, minimum=1, maximum=50):
+    try:
+        page_size = int(request.GET.get('page_size', ''))
+    except ValueError:
+        return default
+    return max(minimum, min(page_size, maximum))
+
+
 class DesktopPaginationMixin:
     paginate_by = 10
     page_kwarg = 'page'
@@ -13,11 +21,7 @@ class DesktopPaginationMixin:
     reveal_filter_fields = ()
 
     def get_paginate_by(self, queryset):
-        try:
-            page_size = int(self.request.GET.get('page_size', ''))
-        except ValueError:
-            return self.paginate_by
-        return max(self.min_page_size, min(page_size, self.max_page_size))
+        return desktop_page_size(self.request, self.paginate_by, self.min_page_size, self.max_page_size)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

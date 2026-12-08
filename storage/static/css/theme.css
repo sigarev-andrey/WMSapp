@@ -31,6 +31,15 @@
   --ui-danger-button-tint: #0a0f14;
 }
 
+.item-photo-preview {
+  display: block;
+  max-width: min(100%, 112px);
+  max-height: 96px;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+.item-photo-preview[hidden] { display: none; }
+
 :root[data-palette="graphite"] {
   --ui-page: #f5f8f5;
   --ui-background: #e6eee7;
