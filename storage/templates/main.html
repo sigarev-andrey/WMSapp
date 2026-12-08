@@ -1,5 +1,9 @@
-{% load l10n %}
+{% extends 'includes/desktop_table.html' %}
 {% load gui_static from storage_extras %}
+{% block page %}
+{% if request.META.HTTP_X_WMS_TABLE_RESIZE == '1' %}
+  {{ block.super }}
+{% else %}
 <!doctype html>
 <html lang="ru">
 <head>
@@ -7,6 +11,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock title %}</title>
   {% include 'includes/favicon.html' %}
+  {% include 'includes/lockscreen_assets.html' %}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/south-street/jquery-ui.css">
   <script src="https://code.jquery.com/jquery-3.7.0.min.js" defer></script>
@@ -21,7 +26,6 @@
   <script src="{% gui_static 'scripts/crud_actions.js' %}" defer></script>
   <script src="{% gui_static 'scripts/item_photo_picker.js' %}" defer></script>
   <script src="{% gui_static 'scripts/nav_panel.js' %}" defer></script>
-  {% include 'includes/lockscreen_assets.html' %}
   <script src="{% gui_static 'scripts/table_layout.js' %}" defer></script>
   {% block extra_head %}{% endblock extra_head %}
 </head>
@@ -44,19 +48,12 @@
           </details>
           {% block buttons %}{% endblock buttons %}
         </div>
-        {% if request.META.HTTP_X_WMS_TABLE_RESIZE != '1' %}
-          {% include 'includes/desktop_messages.html' %}
-        {% endif %}
+        {% include 'includes/desktop_messages.html' %}
       </header>
-      <div class="desktop-table-scroll" tabindex="0" role="region" aria-label="{% block content_label %}Таблица{% endblock content_label %}"
-        {% if page_obj.paginator %}data-page-size="{{ page_obj.paginator.per_page|unlocalize }}"
-        data-page-number="{{ page_obj.number|unlocalize }}" data-total-rows="{{ page_obj.paginator.count|unlocalize }}"{% endif %}>
-        {% block content %}{% endblock content %}
-      </div>
-      {% block table_pagination %}
-        <div class="desktop-table-pagination">{% include 'pagination.html' %}</div>
-      {% endblock table_pagination %}
+      {{ block.super }}
     </main>
   </div>
 </body>
 </html>
+{% endif %}
+{% endblock page %}

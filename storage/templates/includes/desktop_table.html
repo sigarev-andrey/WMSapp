@@ -1,0 +1,11 @@
+{% load l10n %}
+{% block page %}
+  <div class="desktop-table-scroll" tabindex="0" role="region" aria-label="{% block content_label %}Таблица{% endblock content_label %}"
+    {% if page_obj.paginator %}data-page-size="{{ page_obj.paginator.per_page|unlocalize }}"
+    data-page-number="{{ page_obj.number|unlocalize }}" data-total-rows="{{ page_obj.paginator.count|unlocalize }}"{% endif %}>
+    {% block content %}{% endblock content %}
+  </div>
+  {% block table_pagination %}
+    <div class="desktop-table-pagination">{% include 'pagination.html' %}</div>
+  {% endblock table_pagination %}
+{% endblock page %}

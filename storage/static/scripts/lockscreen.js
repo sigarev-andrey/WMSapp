@@ -77,22 +77,19 @@
         description.textContent = 'Запрос занимает больше времени, чем обычно.';
       }, SLOW_AFTER);
     }
-    const timer = window.setTimeout(() => {
-      // Native navigation has no completion event on the outgoing document.
-      // Release an abandoned navigation, but never automatically repeat a write.
-      try { if (abort) abort(); }
-      finally {
-        finish(key);
-        showError(mutating);
-      }
-    }, TIMEOUT);
-    pending.set(key, { mutating, timer });
-  }
-
-  function hold(message, abort) {
-    const key = Symbol();
-    begin(key, message, false, abort);
-    return () => finish(key);
+    const request = { mutating };
+    if (key !== initialLoad) {
+      request.timer = window.setTimeout(() => {
+        // Native navigation has no completion event on the outgoing document.
+        // Release an abandoned navigation, but never automatically repeat a write.
+        try { if (abort) abort(); }
+        finally {
+          finish(key);
+          showError(mutating);
+        }
+      }, TIMEOUT);
+    }
+    pending.set(key, request);
   }
 
   function clearRequestTimers() {
@@ -115,11 +112,19 @@
     clearRequestTimers();
   });
 
-  window.wmsLockscreen = { hold };
   if (document.readyState !== 'complete') {
     begin(initialLoad, 'Загружаем страницу…');
     window.addEventListener('load', () => finish(initialLoad), { once: true });
   }
+
+  window.wmsLockscreen = {
+    holdInitialTable() {
+      if (!pending.has(initialLoad)) return;
+      const key = Symbol('initial-table');
+      pending.set(key, { mutating: false });
+      return () => finish(key);
+    },
+  };
 
   function localURL(value) {
     try {
@@ -194,9 +199,9 @@
     $(document).on('ajaxComplete.wmsLockscreen', (_event, xhr) => { finish(xhr); });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindJQuery, { once: true });
-  } else {
+  if (window.jQuery) {
     bindJQuery();
+  } else {
+    document.addEventListener('DOMContentLoaded', bindJQuery, { once: true });
   }
 })();

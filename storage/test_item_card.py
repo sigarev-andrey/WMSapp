@@ -122,6 +122,11 @@ class ItemCardTests(TestCase):
         self.assertEqual([row['quantity'] for row in desktop.context['movement_page']], [7])
         later_page = self.client.get(self.desktop, {**params, 'page': 2})
         self.assertEqual([row['quantity'] for row in later_page.context['movement_page']], [20])
+        resized = self.client.get(self.desktop, params, headers={'X-WMS-Table-Resize': '1'})
+        self.assertContains(resized, 'aria-label="История движений"')
+        self.assertContains(resized, 'page=2&amp;start_date=2026-10-02&amp;page_size=1')
+        self.assertNotContains(resized, 'О позиции')
+        self.assertNotContains(resized, '<!doctype html>')
         mobile = self.client.get(self.mobile, {**params, 'section': 'movements'})
         self.assertEqual([row['quantity'] for row in mobile.context['movement_page']], [7, 20])
 

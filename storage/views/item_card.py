@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
+from django.views.decorators.vary import vary_on_headers
 
 from ..item_media import IMAGE_CONTENT_TYPES
 from ..models import Item, ItemInRelease, ItemInSupply, Manufacturer, Storage
@@ -195,9 +196,14 @@ def card_movements(request, item, query, mobile):
 
 @require_safe
 @permission_required('storage.view_item', raise_exception=True)
+@vary_on_headers('X-WMS-Table-Resize')
 def item_card(request, pk, mobile=False):
     item = get_object_or_404(Item.objects.select_related('manufacturer', 'category', 'unit'), pk=pk)
     back_url, origin, section = card_origin(request, mobile)
+    if not mobile and request.headers.get('X-WMS-Table-Resize') == '1':
+        context = card_movements(request, item, origin, mobile=False)
+        return render(request, 'includes/item_card_movement_table.html', {'item': item, **context})
+
     movements_open = not mobile or request.GET.get('section') == 'movements'
     context = {
         'item': item,

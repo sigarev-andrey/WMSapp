@@ -18,7 +18,7 @@ class ItemListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     reveal_filter_fields = ('category', 'text_filter')
 
     def get_queryset(self):
-        items = get_items()
+        items = get_items().select_related('manufacturer', 'category', 'unit')
         filters = {
             'category__id': self.request.GET.get('category'),
             'full_item_name__icontains': self.request.GET.get('text_filter')

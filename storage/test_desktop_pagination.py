@@ -2,8 +2,11 @@ from datetime import date
 from urllib.parse import quote_plus
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.cache import has_vary_header
 
 from .models import (
     Category, Company, Contract, Item, ItemInRelease, ItemInSupply,
@@ -26,9 +29,33 @@ class DesktopPaginationTests(TestCase):
         )
         for route in routes:
             with self.subTest(route=route):
-                response = self.client.get(reverse(f'storage:{route}'), {'page_size': 7})
+                url = reverse(f'storage:{route}')
+                response = self.client.get(url, {'page_size': 7})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context['paginator'].per_page, 7)
+                self.assertContains(response, '<!doctype html>')
+                self.assertTrue(has_vary_header(response, 'X-WMS-Table-Resize'))
+                resized = self.client.get(url, {'page_size': 7}, headers={'X-WMS-Table-Resize': '1'})
+                self.assertNotContains(resized, '<!doctype html>')
+                self.assertContains(resized, 'data-page-size="7"')
+                self.assertContains(resized, 'class="desktop-table-pagination"')
+                self.assertTrue(has_vary_header(resized, 'X-WMS-Table-Resize'))
+
+    def test_item_list_query_count_does_not_grow_with_the_page_size(self):
+        category = Category.objects.create(name='Крепёж')
+        unit = Unit.objects.create(name='шт.')
+        manufacturer = Manufacturer.objects.create(name='Завод')
+        Item.objects.bulk_create([
+            Item(article=f'A-{number}', manufacturer=manufacturer, category=category, unit=unit)
+            for number in range(30)
+        ])
+        url = reverse('storage:items')
+        with CaptureQueriesContext(connection) as small:
+            self.client.get(url, {'page_size': 5})
+        with CaptureQueriesContext(connection) as large:
+            response = self.client.get(url, {'page_size': 25})
+        self.assertContains(response, 'data-row-id=', count=25)
+        self.assertEqual(len(large), len(small))
 
     def test_page_size_is_bounded_and_defaults_are_retained(self):
         url = reverse('storage:manufacturers')
@@ -95,3 +122,9 @@ class DesktopPaginationTests(TestCase):
                 self.assertEqual(page.paginator.per_page, 1)
                 self.assertEqual(len(page), 1)
                 self.assertContains(response, 'href="?page=1&amp;page_size=1"')
+                resized = self.client.get(reverse(f'storage:{route}', args=[document.pk]), {
+                    'page_size': 1, 'page': 2,
+                }, headers={'X-WMS-Table-Resize': '1'})
+                self.assertNotContains(resized, '<!doctype html>')
+                self.assertContains(resized, 'data-page-size="1"')
+                self.assertContains(resized, 'href="?page=1&amp;page_size=1"')

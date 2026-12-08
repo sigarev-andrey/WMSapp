@@ -40,18 +40,12 @@
 
   let request;
   let resizeTimer;
-  let documentLoaded = document.readyState === 'complete';
-  let releaseTableLock;
+  let releaseInitialTable = window.wmsLockscreen?.holdInitialTable?.();
+  let pageLoaded = document.readyState === 'complete';
 
-  function lockTable() {
-    if (!releaseTableLock) {
-      releaseTableLock = window.wmsLockscreen?.hold('Загружаем таблицу…', cancelResize);
-    }
-  }
-
-  function unlockTable() {
-    releaseTableLock?.();
-    releaseTableLock = undefined;
+  function finishInitialFit() {
+    releaseInitialTable?.();
+    releaseInitialTable = undefined;
   }
 
   function cancelResize() {
@@ -59,10 +53,11 @@
     resizeTimer = undefined;
     request?.controller.abort();
     request = null;
-    unlockTable();
+    finishInitialFit();
   }
 
   async function resizePage() {
+    if (document.hidden && !releaseInitialTable) return;
     const pageSize = rowsThatFit();
     if (!pageSize) return;
     viewport.dataset.fittedPageSize = pageSize;
@@ -77,7 +72,6 @@
     }
     if (request?.pageSize === pageSize) return;
     request?.controller.abort();
-    lockTable();
 
     const currentRow = viewport.querySelector('#current-row[data-row-id]');
     const rowOffset = (Number(viewport.dataset.pageNumber) - 1) * currentPageSize
@@ -100,7 +94,7 @@
       if (!response.ok || response.redirected) return;
 
       const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || (document.hidden && !releaseInitialTable)) return;
       if (rowsThatFit() !== pageSize) {
         scheduleResize();
         return;
@@ -130,28 +124,30 @@
     }
   }
 
-  function scheduleResize() {
+  function fitTable() {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => {
-      resizeTimer = undefined;
-      resizePage().finally(() => {
-        if (documentLoaded && resizeTimer === undefined && !request) unlockTable();
-      });
-    }, 180);
+    resizeTimer = undefined;
+    resizePage().finally(() => {
+      if (releaseInitialTable && pageLoaded && resizeTimer === undefined && !request) {
+        finishInitialFit();
+      }
+    });
   }
 
-  // Cover the initial debounce and any final adjustment after assets load.
-  lockTable();
-  if (!documentLoaded) {
+  function scheduleResize() {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(fitTable, 180);
+  }
+
+  if (releaseInitialTable && !pageLoaded) {
     window.addEventListener('load', () => {
-      documentLoaded = true;
-      scheduleResize();
+      pageLoaded = true;
+      fitTable();
     }, { once: true });
   }
   if ('ResizeObserver' in window) new ResizeObserver(scheduleResize).observe(viewport);
   window.addEventListener('resize', scheduleResize);
   window.addEventListener('pagehide', cancelResize);
-  window.addEventListener('pageshow', (event) => { if (event.persisted) scheduleResize(); });
   revealRow();
   scheduleResize();
 })();

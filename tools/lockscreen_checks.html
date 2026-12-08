@@ -13,6 +13,8 @@
 </style>
 <body>
 <script src="/static/scripts/lockscreen.js"></script>
+<script>const releaseInitialTable = window.wmsLockscreen?.holdInitialTable();</script>
+<img hidden src="/__checks/ping/?delay=1" alt="">
 <h1>Блокировка запросов</h1>
 <p>Локальные проверки в настоящем браузере, с реальными AJAX и таймерами. Занимают около 50 секунд.</p>
 <button id="run" type="button">Запустить проверки</button>
@@ -32,6 +34,14 @@
 <script>
 window.addEventListener('DOMContentLoaded', () => {
   const dialog = document.querySelector('#wms-lockscreen');
+  const blockedAtStartup = dialog?.open;
+  let blockedAfterLoad;
+  let blockedAfterTable;
+  window.addEventListener('load', () => {
+    blockedAfterLoad = dialog?.open;
+    releaseInitialTable?.();
+    blockedAfterTable = dialog?.open;
+  }, { once: true });
   const form = document.querySelector('#form');
   const button = form.querySelector('button');
   const input = form.querySelector('[name=name]');
@@ -145,13 +155,10 @@ window.addEventListener('DOMContentLoaded', () => {
       reset();
       assert(!dialog.open && !document.documentElement.classList.contains('wms-request-pending'), 'Back navigation remained locked');
     });
-    await check('Один индикатор на время загрузки страницы и таблицы', () => {
-      const pageReady = window.wmsLockscreen.hold('Загружаем страницу…');
-      const tableReady = window.wmsLockscreen.hold('Загружаем таблицу…');
-      pageReady();
-      assert(dialog.open && dialog.querySelector('h2').textContent === 'Загружаем страницу…', 'Loading indicator changed before the table was ready');
-      tableReady();
-      assert(!dialog.open, 'Page remained blocked after the table was ready');
+    await check('Блокировка снимается после загрузки страницы и начальной подгонки таблицы', () => {
+      assert(blockedAtStartup, 'The initial page was available before load');
+      assert(blockedAfterLoad, 'The initial table was still loading when the page unlocked');
+      assert(blockedAfterTable === false, 'The page remained locked after the table was ready');
     });
     await check('Якорь, download, Ctrl+клик и внешний адрес исключены', () => {
       link.href = '#results'; link.click();

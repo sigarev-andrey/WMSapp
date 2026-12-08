@@ -3,6 +3,7 @@ from copy import copy
 
 from django.core.exceptions import TooManyFieldsSent, ValidationError
 from django.http import QueryDict
+from django.utils.cache import patch_vary_headers
 
 
 def desktop_page_size(request, default=15, minimum=1, maximum=50):
@@ -22,6 +23,11 @@ class DesktopPaginationMixin:
 
     def get_paginate_by(self, queryset):
         return desktop_page_size(self.request, self.paginate_by, self.min_page_size, self.max_page_size)
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        patch_vary_headers(response, ('X-WMS-Table-Resize',))
+        return response
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

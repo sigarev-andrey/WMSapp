@@ -1,0 +1,23 @@
+{% load l10n %}
+{% if movement_page.paginator %}
+  <div class="item-card-table desktop-table-scroll" tabindex="0" role="region" aria-label="Таблица движений"
+       data-page-size="{{ movement_page.paginator.per_page|unlocalize }}" data-page-number="{{ movement_page.number|unlocalize }}" data-total-rows="{{ movement_page.paginator.count|unlocalize }}">
+    <table class="table table-striped" aria-label="История движений">
+      <thead class="custom-header"><tr><th scope="col">Дата</th><th scope="col">Операция</th><th scope="col">Документ</th><th scope="col">Договор</th><th scope="col" class="text-end">Количество, {{ item.unit }}</th></tr></thead>
+      <tbody>
+        {% for row in movement_page %}
+          <tr>
+            <td><time datetime="{{ row.movement_date|date:'Y-m-d' }}">{{ row.movement_date|date:'d.m.Y' }}</time></td>
+            <td>{{ row.operation }}</td>
+            <td><a href="{{ row.document_url }}">№ {{ row.document_id }}</a></td>
+            <td>{{ row.contract_number }}{% if row.stock_contract_id != row.contract_id_value %}<small class="item-card-contracts">Списано с договора {{ row.stock_contract_number }}</small>{% endif %}</td>
+            <td class="text-end item-card-quantity item-card-{{ row.movement_kind }}">{% if row.movement_kind == 'supply' %}+{% else %}−{% endif %}{{ row.quantity }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">Движений за выбранный период нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="desktop-table-pagination item-card-table-pagination">{% if movement_page.has_other_pages %}{% include 'pagination.html' with page_obj=movement_page is_paginated=True pagination_pages=movement_pages pagination_query=table_query %}{% endif %}</div>
+{% endif %}
