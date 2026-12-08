@@ -94,6 +94,12 @@
     updateMessage();
   }
 
+  function hold(message, abort) {
+    const key = Symbol();
+    begin(key, message, false, abort);
+    return () => finish(key);
+  }
+
   function reset() {
     for (const request of pending.values()) window.clearTimeout(request.timer);
     pending.clear();
@@ -104,6 +110,12 @@
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); });
   window.addEventListener('pageshow', (event) => { if (event.persisted) reset(); });
   window.addEventListener('pagehide', reset);
+
+  window.wmsLockscreen = { hold };
+  if (document.readyState !== 'complete') {
+    const finishLoading = hold('Загружаем страницу…');
+    window.addEventListener('load', finishLoading, { once: true });
+  }
 
   function localURL(value) {
     try {

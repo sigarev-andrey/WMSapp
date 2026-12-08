@@ -39,6 +39,29 @@
   }
 
   let request;
+  let resizeTimer;
+  let documentLoaded = document.readyState === 'complete';
+  let releaseTableLock;
+
+  function lockTable() {
+    if (!releaseTableLock) {
+      releaseTableLock = window.wmsLockscreen?.hold('Загружаем таблицу…', cancelResize);
+    }
+  }
+
+  function unlockTable() {
+    releaseTableLock?.();
+    releaseTableLock = undefined;
+  }
+
+  function cancelResize() {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = undefined;
+    request?.controller.abort();
+    request = null;
+    unlockTable();
+  }
+
   async function resizePage() {
     const pageSize = rowsThatFit();
     if (!pageSize) return;
@@ -54,6 +77,7 @@
     }
     if (request?.pageSize === pageSize) return;
     request?.controller.abort();
+    lockTable();
 
     const currentRow = viewport.querySelector('#current-row[data-row-id]');
     const rowOffset = (Number(viewport.dataset.pageNumber) - 1) * currentPageSize
@@ -76,7 +100,11 @@
       if (!response.ok || response.redirected) return;
 
       const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-      if (controller.signal.aborted || rowsThatFit() !== pageSize) return;
+      if (controller.signal.aborted) return;
+      if (rowsThatFit() !== pageSize) {
+        scheduleResize();
+        return;
+      }
 
       const nextViewport = page.querySelector('.desktop-table-scroll[data-page-size]');
       const nextPagination = nextViewport?.parentElement.querySelector(':scope > .desktop-table-pagination');
@@ -94,6 +122,7 @@
       Object.assign(viewport.dataset, nextViewport.dataset);
       window.history.replaceState(window.history.state, '', url);
       revealRow();
+      if (rowsThatFit() !== pageSize) scheduleResize();
     } catch {
       // The server-rendered table and links still work if resizing cannot fetch a page.
     } finally {
@@ -101,15 +130,28 @@
     }
   }
 
-  let resizeTimer;
   function scheduleResize() {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(resizePage, 180);
+    resizeTimer = window.setTimeout(() => {
+      resizeTimer = undefined;
+      resizePage().finally(() => {
+        if (documentLoaded && resizeTimer === undefined && !request) unlockTable();
+      });
+    }, 180);
   }
 
+  // Cover the initial debounce and any final adjustment after assets load.
+  lockTable();
+  if (!documentLoaded) {
+    window.addEventListener('load', () => {
+      documentLoaded = true;
+      scheduleResize();
+    }, { once: true });
+  }
   if ('ResizeObserver' in window) new ResizeObserver(scheduleResize).observe(viewport);
   window.addEventListener('resize', scheduleResize);
-  window.addEventListener('pageshow', scheduleResize);
+  window.addEventListener('pagehide', cancelResize);
+  window.addEventListener('pageshow', (event) => { if (event.persisted) scheduleResize(); });
   revealRow();
   scheduleResize();
 })();
