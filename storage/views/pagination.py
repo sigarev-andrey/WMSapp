@@ -98,7 +98,7 @@ class DesktopPaginationMixin:
         return f'{url}?{query.urlencode()}#current-row'
 
 
-class RevealCreatedRowMixin:
+class RevealSavedRowMixin:
     def get_success_url(self):
         return self.destination_view.new_row_url(
             self.request, super().get_success_url(), self.object.pk,

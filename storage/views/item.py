@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import ItemForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -54,7 +54,7 @@ class ItemPhotoSelectionMixin:
         return kwargs
 
 
-class ItemCreateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, RevealCreatedRowMixin, CreateView):
+class ItemCreateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, RevealSavedRowMixin, CreateView):
     destination_view = ItemListView
     permission_required = 'storage.add_item'
     model = Item
@@ -67,7 +67,8 @@ class ItemCreateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, RevealCre
         return redirect('storage:items')
 
 
-class ItemUpdateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, UpdateView):
+class ItemUpdateView(PermissionRequiredMixin, ItemPhotoSelectionMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = ItemListView
     permission_required = 'storage.change_item'
     model = Item
     form_class = ItemForm

@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import CompanyForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -37,7 +37,7 @@ class CompanyListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView)
         context['filters'] = html_queries
         return context
 
-class CompanyCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class CompanyCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = CompanyListView
     permission_required = 'storage.add_company'
     model = Company
@@ -49,7 +49,8 @@ class CompanyCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateVi
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:companies')
 
-class CompanyUpdateView(PermissionRequiredMixin, UpdateView):
+class CompanyUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = CompanyListView
     permission_required = 'storage.edit_company'
     model = Company
     form_class = CompanyForm

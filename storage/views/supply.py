@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import SupplyForm, ItemInSupplyForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect, get_object_or_404
@@ -64,7 +64,7 @@ class SupplyDetailView(PermissionRequiredMixin, DesktopPaginationMixin, DetailVi
             **kwargs,
         )
 
-class SupplyCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class SupplyCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = SupplyListView
     permission_required = 'storage.add_supply'
     model = Supply
@@ -76,7 +76,8 @@ class SupplyCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateVie
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:supplies')
 
-class SupplyUpdateView(PermissionRequiredMixin, UpdateView):
+class SupplyUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = SupplyListView
     permission_required = 'storage.edit_supply'
     model = Supply
     form_class = SupplyForm

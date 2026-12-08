@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import ContractForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -37,7 +37,7 @@ class ContractListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView
         context['filters'] = html_queries
         return context
 
-class ContractCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class ContractCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = ContractListView
     permission_required = 'storage.add_contract'
     model = Contract
@@ -49,7 +49,8 @@ class ContractCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateV
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:contracts')
 
-class ContractUpdateView(PermissionRequiredMixin, UpdateView):
+class ContractUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = ContractListView
     permission_required = 'storage.edit_contract'
     model = Contract
     form_class = ContractForm

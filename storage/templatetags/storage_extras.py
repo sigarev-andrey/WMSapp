@@ -6,7 +6,7 @@ from django.urls import reverse
 register = template.Library()
 
 # Bump this revision when releasing changed UI styles or scripts.
-GUI_ASSET_VERSION = '2.0.13'
+GUI_ASSET_VERSION = '2.0.14'
 
 
 @register.simple_tag

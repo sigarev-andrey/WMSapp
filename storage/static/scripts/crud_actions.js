@@ -34,7 +34,7 @@ $(document).ready(function () {
       $(document.body).append(data);
       const modal = document.getElementById(action);
       const form = modal?.querySelector('form');
-      if (form && action === 'add') addReturnQuery(form);
+      if (form && (action === 'add' || action === 'edit')) addReturnQuery(form);
       if (form && action === 'delete') form.action = url;
       if (modal) $(modal).modal('show');
     });

@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import StaffForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -41,7 +41,7 @@ class StaffListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
         context['filters'] = html_queries
         return context
 
-class StaffCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class StaffCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = StaffListView
     permission_required = 'storage.add_staff'
     model = Staff
@@ -53,7 +53,8 @@ class StaffCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:staff')
 
-class StaffUpdateView(PermissionRequiredMixin, UpdateView):
+class StaffUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = StaffListView
     permission_required = 'storage.edit_staff'
     model = Staff
     form_class = StaffForm

@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import UnitForm
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -14,7 +14,7 @@ class UnitListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView):
     template_name = 'units.html'
     context_object_name = 'units'
 
-class UnitCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class UnitCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = UnitListView
     permission_required = 'storage.add_unit'
     model = Unit
@@ -26,7 +26,8 @@ class UnitCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView)
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:units')
     
-class UnitUpdateView(PermissionRequiredMixin, UpdateView):
+class UnitUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = UnitListView
     permission_required = 'storage.edit_unit'
     model = Unit
     form_class = UnitForm

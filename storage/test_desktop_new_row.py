@@ -35,6 +35,7 @@ class DesktopNewRowTests(TestCase):
         self.assertEqual(response.context['page_obj'].number, page)
         self.assertEqual(response.context['current_id'], obj.pk)
         self.assertIn(obj, response.context['page_obj'].object_list)
+        self.assertContains(response, f'data-row-id="{obj.pk}" id="current-row"', count=1)
         self.assertNotIn('new_row=', response.context.get('pagination_query', ''))
         return parse_qs(location.query)
 
@@ -51,6 +52,22 @@ class DesktopNewRowTests(TestCase):
         self.assertEqual(query['text_filter'], ['& Co'])
         self.assertEqual(query['page_size'], ['2'])
 
+    def test_directory_edit_reveals_row_on_its_new_filtered_page(self):
+        manufacturer = Manufacturer.objects.create(name='A & Co')
+        Manufacturer.objects.bulk_create([
+            Manufacturer(name='B & Co'), Manufacturer(name='Elsewhere'),
+        ])
+        response = self.client.post(reverse('storage:edit-manufacturer', args=[manufacturer.pk]), {
+            'name': 'Z & Co',
+            'return_query': urlencode({'text_filter': '& Co', 'page_size': 1, 'page': 1}),
+        }, follow=True)
+
+        manufacturer.refresh_from_db()
+        self.assertEqual(manufacturer.name, 'Z & Co')
+        query = self.assert_destination(response, 'manufacturers', manufacturer, 2)
+        self.assertEqual(query['text_filter'], ['& Co'])
+        self.assertEqual(query['page_size'], ['1'])
+
     def test_supply_create_clears_only_filters_that_exclude_the_new_row(self):
         Supply.objects.create(date=date(2026, 4, 2), contract=self.contract)
         response = self.client.post(reverse('storage:add-supply'), {
@@ -65,6 +82,27 @@ class DesktopNewRowTests(TestCase):
             }),
         }, follow=True)
         supply = Supply.objects.get(description='Новая поставка')
+        query = self.assert_destination(response, 'supplies', supply, 2)
+        self.assertEqual(query['contract'], [str(self.contract.pk)])
+        self.assertEqual(query['end_date'], ['2026-04-03'])
+        self.assertNotIn('start_date', query)
+
+    def test_supply_edit_clears_only_filters_that_exclude_the_edited_row(self):
+        supply = Supply.objects.create(date=date(2026, 4, 3), contract=self.contract)
+        Supply.objects.create(date=date(2026, 4, 2), contract=self.contract)
+        response = self.client.post(reverse('storage:edit-supply', args=[supply.pk]), {
+            'date': '2026-04-01',
+            'contract': self.contract.pk,
+            'return_query': urlencode({
+                'page_size': 1,
+                'start_date': '2026-04-02',
+                'end_date': '2026-04-03',
+                'contract': self.contract.pk,
+            }),
+        }, follow=True)
+
+        supply.refresh_from_db()
+        self.assertEqual(supply.date, date(2026, 4, 1))
         query = self.assert_destination(response, 'supplies', supply, 2)
         self.assertEqual(query['contract'], [str(self.contract.pk)])
         self.assertEqual(query['end_date'], ['2026-04-03'])

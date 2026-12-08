@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import CategoryForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -36,7 +36,7 @@ class CategoryListView(PermissionRequiredMixin, DesktopPaginationMixin, ListView
         context['filters'] = html_queries
         return context
 
-class CategoryCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class CategoryCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = CategoryListView
     permission_required = 'storage.add_category'
     model = Category
@@ -48,7 +48,8 @@ class CategoryCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateV
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:categories')
 
-class CategoryUpdateView(PermissionRequiredMixin, UpdateView):
+class CategoryUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = CategoryListView
     permission_required = 'storage.edit_category'
     model = Category
     form_class = CategoryForm

@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import ReleaseForm, ItemInReleaseForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect, get_object_or_404
@@ -61,7 +61,7 @@ class ReleaseDetailView(PermissionRequiredMixin, DesktopPaginationMixin, DetailV
         )
 
 
-class ReleaseCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class ReleaseCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = ReleaseListView
     permission_required = 'storage.add_release'
     model = Release
@@ -74,7 +74,8 @@ class ReleaseCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateVi
         return redirect('storage:releases')
 
 
-class ReleaseUpdateView(PermissionRequiredMixin, UpdateView):
+class ReleaseUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = ReleaseListView
     permission_required = 'storage.edit_release'
     model = Release
     form_class = ReleaseForm

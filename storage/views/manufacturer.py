@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .pagination import DesktopPaginationMixin, RevealCreatedRowMixin
+from .pagination import DesktopPaginationMixin, RevealSavedRowMixin
 from ..forms import ManufacturerForm, FilterForm
 from .data_processing import clean_filters
 from django.shortcuts import redirect
@@ -36,7 +36,7 @@ class ManufacturerListView(PermissionRequiredMixin, DesktopPaginationMixin, List
         context['filters'] = html_queries
         return context
     
-class ManufacturerCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, CreateView):
+class ManufacturerCreateView(PermissionRequiredMixin, RevealSavedRowMixin, CreateView):
     destination_view = ManufacturerListView
     permission_required = 'storage.add_manufacturer'
     model = Manufacturer
@@ -48,7 +48,8 @@ class ManufacturerCreateView(PermissionRequiredMixin, RevealCreatedRowMixin, Cre
         messages.error(self.request, form.errors.as_data())
         return redirect('storage:manufacturers')
     
-class ManufacturerUpdateView(PermissionRequiredMixin, UpdateView):
+class ManufacturerUpdateView(PermissionRequiredMixin, RevealSavedRowMixin, UpdateView):
+    destination_view = ManufacturerListView
     permission_required = 'storage.change_manufacturer'
     model = Manufacturer
     form_class = ManufacturerForm
