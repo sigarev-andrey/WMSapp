@@ -1,7 +1,8 @@
 from datetime import date
+from html import escape
 from io import BytesIO
 from tempfile import TemporaryDirectory
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -138,6 +139,53 @@ class ItemCardTests(TestCase):
         back = urlsplit(redirected.context['back_url'])
         self.assertEqual(back.path, reverse('mobile:stock'))
         self.assertEqual(parse_qs(back.query), {'q': [self.item.article], 'contract': [str(self.receiving.pk)], 'mode': ['contracts']})
+
+    def test_document_rows_open_movements_and_keep_the_return_page(self):
+        other_stock = Storage.objects.get(item=self.item, contract=self.dispatch)
+        self.assertNotEqual(other_stock.pk, self.item.pk)
+        ItemInRelease.objects.create(item=other_stock, release=self.release, count=5)
+
+        documents = [('supply', 'supplies', self.supply.pk), ('release', 'releases', self.release.pk)]
+        for source, directory, document_id in documents:
+            for mobile in (False, True):
+                with self.subTest(source=source, mobile=mobile):
+                    if mobile:
+                        document_url = reverse('mobile:document-detail', args=[directory, document_id])
+                        detail_url = self.mobile
+                        query = 'page=1'
+                    else:
+                        document_url = reverse(f'storage:details-{source}', args=[document_id])
+                        detail_url = self.desktop
+                        query = 'page=1&page_size=2'
+
+                    movement_query = urlencode({
+                        'source': source, 'document': document_id, 'section': 'movements', 'return_query': query,
+                    })
+                    movements_url = f'{detail_url}?{movement_query}'
+                    document = self.client.get(f'{document_url}?{query}')
+                    self.assertContains(document, f'href="{escape(movements_url)}"', count=2 if source == 'release' else 1)
+
+                    card = self.client.get(movements_url)
+                    self.assertTrue(card.context['movements_open'])
+                    self.assertEqual(card.context['back_url'], f'{document_url}?{query}')
+                    self.assertContains(card, f'name="document" value="{document_id}"')
+                    self.assertEqual({row['movement_kind'] for row in card.context['movement_page']}, {'supply', 'release'})
+
+                    chart = self.client.get(f'{detail_url}?{card.context["chart_query"]}')
+                    self.assertTrue(chart.context['chart_view'])
+                    self.assertEqual(chart.context['back_url'], f'{document_url}?{query}')
+
+    def test_document_rows_hide_movements_without_item_permission(self):
+        reader = get_user_model().objects.create_user('document-reader')
+        reader.user_permissions.set(Permission.objects.filter(codename__in=[
+            'view_supply', 'view_iteminsupply', 'view_release', 'view_iteminrelease',
+        ]))
+        self.client.force_login(reader)
+
+        desktop = self.client.get(reverse('storage:details-supply', args=[self.supply.pk]))
+        mobile = self.client.get(reverse('mobile:document-detail', args=['releases', self.release.pk]))
+        self.assertNotContains(desktop, self.desktop)
+        self.assertNotContains(mobile, self.mobile)
 
     def test_permissions_apply_before_pagination_and_chart_aggregation(self):
         limited = get_user_model().objects.create_user('limited')

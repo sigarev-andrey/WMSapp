@@ -17,12 +17,15 @@ def gui_static(path):
 
 
 @register.simple_tag(takes_context=True)
-def item_card_link(context, item_id, source='items', mobile=False):
+def item_card_link(context, item_id, source='items', mobile=False, document_id=None):
     name = 'mobile:item-detail' if mobile else 'storage:details-item'
     path = reverse(name, args=[item_id])
     params = QueryDict(mutable=True)
     if source != 'items':
         params['source'] = source
+    if document_id is not None:
+        params['document'] = document_id
+        params['section'] = 'movements'
     request = context['request']
     if request.GET:
         params['return_query'] = request.GET.urlencode()

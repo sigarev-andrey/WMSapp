@@ -13,8 +13,9 @@
   {% if can_view_movements %}
     <form class="item-card-filters" method="get" aria-label="Фильтры движений"{% if not mobile_card and not chart_view %} data-table-filter{% endif %}>
       {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+      {% if origin_document %}<input type="hidden" name="document" value="{{ origin_document }}">{% endif %}
       {% if return_query %}<input type="hidden" name="return_query" value="{{ return_query }}">{% endif %}
-      {% if mobile_card %}<input type="hidden" name="section" value="movements">{% endif %}
+      {% if mobile_card or origin_document %}<input type="hidden" name="section" value="movements">{% endif %}
       {% if chart_view %}<input type="hidden" name="view" value="chart">{% endif %}
       {% for field in movement_filters %}
         <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>

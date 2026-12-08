@@ -18,6 +18,7 @@ from .pagination import desktop_page_size
 
 
 MOVEMENT_LABELS = {'supply': 'Поступление', 'release': 'Выдача'}
+MOVEMENT_DOCUMENTS = {'supply': 'supplies', 'release': 'releases'}
 
 
 class MovementFilters(forms.Form):
@@ -36,11 +37,15 @@ class MovementFilters(forms.Form):
         return data
 
 
+def can_view_movement(user, kind):
+    return user.has_perms((f'storage.view_{kind}', f'storage.view_itemin{kind}'))
+
+
 def permitted_movements(user, item_id):
     sources = {}
-    if user.has_perms(('storage.view_supply', 'storage.view_iteminsupply')):
+    if can_view_movement(user, 'supply'):
         sources['supply'] = ItemInSupply.objects.filter(item_id=item_id)
-    if user.has_perms(('storage.view_release', 'storage.view_iteminrelease')):
+    if can_view_movement(user, 'release'):
         sources['release'] = ItemInRelease.objects.filter(item__item_id=item_id)
     return sources
 
@@ -90,35 +95,47 @@ def movement_chart(sources, page_number):
     return page
 
 
-def list_origin(request, mobile):
+def card_origin(request, mobile):
     source = request.GET.get('source')
-    from_stock = source in ('stock', 'contract_stock') and request.user.has_perm('storage.view_storage')
+    document_id = request.GET.get('document', '')
+    document_kind = MOVEMENT_DOCUMENTS.get(source)
     saved = QueryDict(request.GET.get('return_query', ''))
     params = QueryDict(mutable=True)
-    for key in ('category', 'page', 'contract'):
+    origin = QueryDict(mutable=True)
+    if (document_kind and document_id.isascii() and document_id.isdecimal()
+            and len(document_id) <= 19 and can_view_movement(request.user, source)):
+        section = document_kind
+        origin['source'] = source
+        origin['document'] = document_id
+        fields = ('page',) if mobile else ('page', 'page_size')
+        if mobile:
+            path = reverse('mobile:document-detail', args=[document_kind, document_id])
+        else:
+            path = reverse(f'storage:details-{source}', args=[document_id])
+    else:
+        from_stock = source in ('stock', 'contract_stock') and request.user.has_perm('storage.view_storage')
+        section = 'stock' if from_stock else 'menu'
+        if from_stock:
+            origin['source'] = source
+        fields = ('category', 'page', 'contract')
+        if mobile:
+            search = saved.get('q') or saved.get('text_filter')
+            if search:
+                params['q'] = search
+            if source == 'contract_stock' and from_stock:
+                params['mode'] = 'contracts'
+            path = reverse('mobile:stock') if from_stock else reverse('mobile:directory', args=['items'])
+        else:
+            fields += ('text_filter', 'page_size')
+            name = 'storage_with_contract' if source == 'contract_stock' else 'storage'
+            path = reverse(f'storage:{name if from_stock else "items"}')
+
+    for key in fields:
         if key in saved:
             params[key] = saved[key]
-
-    if mobile:
-        search = saved.get('q') or saved.get('text_filter')
-        if search:
-            params['q'] = search
-        if source == 'contract_stock' and from_stock:
-            params['mode'] = 'contracts'
-        path = reverse('mobile:stock') if from_stock else reverse('mobile:directory', args=['items'])
-    else:
-        for key in ('text_filter', 'page_size'):
-            if key in saved:
-                params[key] = saved[key]
-        name = 'storage_with_contract' if source == 'contract_stock' else 'storage'
-        path = reverse(f'storage:{name if from_stock else "items"}')
-
-    origin = QueryDict(mutable=True)
-    if from_stock:
-        origin['source'] = source
     if params:
         origin['return_query'] = params.urlencode()
-    return path + ('?' + params.urlencode() if params else ''), origin, from_stock
+    return path + ('?' + params.urlencode() if params else ''), origin, section
 
 
 def card_movements(request, item, query, mobile):
@@ -126,7 +143,7 @@ def card_movements(request, item, query, mobile):
     filters = MovementFilters(request.GET, sources)
     chart = request.GET.get('view') == 'chart'
     query = query.copy()
-    if mobile:
+    if mobile or 'document' in query:
         query['section'] = 'movements'
     context = {'can_view_movements': bool(sources), 'movement_filters': filters, 'chart_view': chart}
     for key in filters.fields:
@@ -168,8 +185,7 @@ def card_movements(request, item, query, mobile):
         document_id = row['document_id']
         row['operation'] = MOVEMENT_LABELS[kind]
         if mobile:
-            directory = 'supplies' if kind == 'supply' else 'releases'
-            row['document_url'] = reverse('mobile:document-detail', args=[directory, document_id])
+            row['document_url'] = reverse('mobile:document-detail', args=[MOVEMENT_DOCUMENTS[kind], document_id])
         else:
             row['document_url'] = reverse(f'storage:details-{kind}', args=[document_id])
     context['movement_page'] = page
@@ -181,15 +197,16 @@ def card_movements(request, item, query, mobile):
 @permission_required('storage.view_item', raise_exception=True)
 def item_card(request, pk, mobile=False):
     item = get_object_or_404(Item.objects.select_related('manufacturer', 'category', 'unit'), pk=pk)
-    back_url, origin, from_stock = list_origin(request, mobile)
+    back_url, origin, section = card_origin(request, mobile)
     movements_open = not mobile or request.GET.get('section') == 'movements'
     context = {
         'item': item,
         'title': item.description or item.article,
         'back_url': back_url,
         'source': origin.get('source', ''),
+        'origin_document': origin.get('document', ''),
         'return_query': origin.get('return_query', ''),
-        'section': 'stock' if from_stock else 'menu',
+        'section': section,
         'mobile_card': mobile,
         'movements_open': movements_open,
     }

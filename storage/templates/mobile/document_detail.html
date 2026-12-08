@@ -9,7 +9,19 @@
 <div class="card-list">{% for line in page_obj %}
   <article class="stock-card">
     {% if kind == 'supplies' %}<h3>{{ line.item }}</h3>{% else %}<span class="contract-tag">Со склада по договору № {{ line.item.contract.short_number }}</span><h3>{{ line.item.item }}</h3>{% endif %}
-    <div class="stock-footer"><div class="quantity">{{ line.count }}<span>{% if kind == 'supplies' %}{{ line.item.unit }}{% else %}{{ line.item.item.unit }}{% endif %}</span></div>{% if can_delete_line %}<a class="button danger-quiet compact" href="{% url 'mobile:line-delete' kind document.pk line.pk %}">Удалить</a>{% endif %}</div>
+    <div class="stock-footer">
+      <div class="quantity">{{ line.count }}<span>{% if kind == 'supplies' %}{{ line.item.unit }}{% else %}{{ line.item.item.unit }}{% endif %}</span></div>
+      <div class="button-row">
+        {% if perms.storage.view_item %}
+          {% if kind == 'supplies' %}
+            {% include 'includes/item_movements_action.html' with item_id=line.item_id source='supply' document_id=document.pk mobile=True %}
+          {% else %}
+            {% include 'includes/item_movements_action.html' with item_id=line.item.item_id source='release' document_id=document.pk mobile=True %}
+          {% endif %}
+        {% endif %}
+        {% if can_delete_line %}<a class="button danger-quiet compact" href="{% url 'mobile:line-delete' kind document.pk line.pk %}">Удалить</a>{% endif %}
+      </div>
+    </div>
   </article>
 {% empty %}{% include 'mobile/empty.html' %}{% endfor %}</div>
 {% include 'mobile/pagination.html' %}
