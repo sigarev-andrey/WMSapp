@@ -10,9 +10,9 @@
           {% csrf_token %}
           <div class="input-group flex-nowrap mb-3">
             <div class="form-floating w-100">
-              <input class="form-control" id="item-datalist" placeholder="Позиция" name="item"
+              <input class="form-control" id="item-datalist" placeholder=" " name="item"
                 type="text" list="items" autocomplete="off">
-                <datalist id="items" placeholder="Позиция">
+                <datalist id="items">
                   {% for i in form.fields.item.queryset %}
                     <option data-value="{{ i.id }}" value="{{ i }}"></option>
                   {% endfor %}
@@ -25,7 +25,7 @@
           </div>
           <div class="form-floating mb-3">
             {{ form.count }}
-            <label for="full_number">Кол-во</label>
+            <label for="{{ form.count.id_for_label }}">Кол-во</label>
           </div>
         </div>
         <div class="modal-footer">

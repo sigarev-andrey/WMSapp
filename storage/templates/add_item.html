@@ -9,7 +9,7 @@
         <div class="modal-body">
           {% csrf_token %}
           <div class="form-floating mb-3">
-            <input class="form-control" id="manufacturer-datalist" placeholder="Производитель" name="manufacturer"
+            <input class="form-control" id="manufacturer-datalist" placeholder=" " name="manufacturer"
               type="text" list="manufacturers" autocomplete="off">
             <datalist id="manufacturers">
               {% for i in form.fields.manufacturer.queryset %}

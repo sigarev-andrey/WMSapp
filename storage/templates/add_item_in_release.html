@@ -11,11 +11,11 @@
           {% csrf_token %}
           <div class="form-floating w-100 mb-3">
             {{ form.contract }}
-            <label for="count">Договор</label>
+            <label for="{{ form.contract.id_for_label }}">Договор</label>
           </div>
           <div class="input-group flex-nowrap mb-3">
             <div class="form-floating w-100">
-              <input class="form-control" id="item-datalist" placeholder="Позиция" name="item"
+              <input class="form-control" id="item-datalist" placeholder=" " name="item"
                 type="text" list="items" autocomplete="off">
               <datalist id="items">
                 {% for i in form.fields.item.queryset %}

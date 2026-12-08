@@ -6,6 +6,10 @@ from .item_media import ExistingPhotoSelect
 from .models import *
 
 
+# Bootstrap uses :placeholder-shown to position floating labels.
+FLOATING_LABEL_PLACEHOLDER = ' '
+
+
 class FilterForm(forms.Form):
     text_filter = forms.CharField(max_length=255, required=False)
     name_filter = forms.CharField(max_length=255, required=False)
@@ -24,27 +28,25 @@ class FilterForm(forms.Form):
             })
         self.fields['text_filter'].widget.attrs.update({
             'id': 'filter-text',
-            'placeholder': 'Наименование'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['name_filter'].widget.attrs.update({
             'id': 'name_filter',
-            'placeholder': 'Имя'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['surname_filter'].widget.attrs.update({
             'id': 'surname_filter',
-            'placeholder': 'Фамилия'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['patronymic_filter'].widget.attrs.update({
             'id': 'patronymic_filter',
-            'placeholder': 'Отчество'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['category'].widget.attrs.update({
-            'id': 'filter-category',
-            'placeholder': 'Категория'
+            'id': 'filter-category'
         })
         self.fields['contract'].widget.attrs.update({
-            'id': 'filter-contract',
-            'placeholder': 'Договор'
+            'id': 'filter-contract'
         })
         self.fields['start_date'].widget = forms.widgets.DateInput(
             format=('%Y-%m-%d'),
@@ -96,7 +98,7 @@ class ManufacturerForm(ModelForm):
             })
         self.fields['name'].widget.attrs.update({
                 'id': 'manufacturer_name',
-                'placeholder': 'Наименование'
+                'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
 
     class Meta:
@@ -112,7 +114,7 @@ class UnitForm(ModelForm):
             })
         self.fields['name'].widget.attrs.update({
             'id': 'unit-name',
-            'placeholder': 'Наименование'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
 
     class Meta:
@@ -128,7 +130,7 @@ class CategoryForm(ModelForm):
             })
         self.fields['name'].widget.attrs.update({
             'id': 'category-name',
-            'placeholder': 'Наименование'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
 
     class Meta:
@@ -146,19 +148,17 @@ class ItemForm(ModelForm):
             })
         self.fields['article'].widget.attrs.update({
             'id': 'article',
-            'placeholder': 'Артикул'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['category'].widget.attrs.update({
-            'id': 'category_name',
-            'placeholder': 'Категория'
+            'id': 'category_name'
         })
         self.fields['description'].widget.attrs.update({
             'id': 'description',
-            'placeholder': 'Описание'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['unit'].widget.attrs.update({
-            'id': 'unit_name',
-            'placeholder': 'Ед. изм.'
+            'id': 'unit_name'
         })
         if not can_select_photo:
             self.fields.pop('existing_photo')
@@ -207,17 +207,17 @@ class ContractForm(ModelForm):
         self.fields['short_number'].widget.attrs.update({
             'class': 'form-control',
             'id': 'short_number',
-            'placeholder': 'Короткий номер'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['full_number'].widget.attrs.update({
             'class': 'form-control',
             'id': 'full_number',
-            'placeholder': 'Полный номер'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['description'].widget.attrs.update({
             'class': 'form-control',
             'id': 'description',
-            'placeholder': 'Описание'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
 
     class Meta:
@@ -268,7 +268,7 @@ class ItemInSupplyForm(ModelForm):
             })
         self.fields['count'].widget.attrs.update({
             'id': 'count',
-            'placeholder': 'Кол-во'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
 
     class Meta:
@@ -284,15 +284,15 @@ class StaffForm(ModelForm):
             })
         self.fields['name'].widget.attrs.update({
             'id': 'name',
-            'placeholder': 'Имя'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['surname'].widget.attrs.update({
             'id': 'surname',
-            'placeholder': 'Фамилия'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['patronymic'].widget.attrs.update({
             'id': 'patronymic',
-            'placeholder': 'Отчество'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         
     class Meta:
@@ -331,7 +331,7 @@ class ItemInReleaseForm(ModelForm):
             })
         self.fields['count'].widget.attrs.update({
             'id': 'count',
-            'placeholder': 'Кол-во'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['contract'].widget.attrs.update({
             'id': 'contract',
@@ -357,7 +357,6 @@ class ReportByContractForm(forms.Form):
         self.fields['contract'].widget.attrs.update({
             'class': 'form-control',
             'id': 'contract',
-            'placeholder': 'Договор',
             'required': 'required'
         })
 
@@ -373,12 +372,11 @@ class ReportCommonForm(forms.Form):
         self.fields['text_filter'].widget.attrs.update({
             'class': 'form-control',
             'id': 'text_filter',
-            'placeholder': 'Наименование'
+            'placeholder': FLOATING_LABEL_PLACEHOLDER
         })
         self.fields['category'].widget.attrs.update({
             'class': 'form-control',
-            'id': 'category',
-            'placeholder': 'Категория'
+            'id': 'category'
         })
         self.fields['with_contract'].widget.attrs.update({
             'class': 'form-check-input',
@@ -386,6 +384,5 @@ class ReportCommonForm(forms.Form):
         })
         self.fields['contract'].widget.attrs.update({
             'class': 'form-control',
-            'id': 'contract',
-            'placeholder': 'Договор'
+            'id': 'contract'
         })
