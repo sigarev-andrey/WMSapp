@@ -7,6 +7,21 @@ from .templatetags.storage_extras import GUI_ASSET_VERSION
 
 
 class GuiAssetsTests(TestCase):
+    def test_desktop_and_mobile_pages_share_the_wms_favicon(self):
+        pages = [self.client.get(reverse(name)) for name in ('storage:login', 'mobile:login')]
+        self.client.force_login(get_user_model().objects.create_superuser('favicon-test'))
+        pages.extend(self.client.get(reverse(name)) for name in ('storage:storage', 'mobile:stock'))
+
+        for response in pages:
+            with self.subTest(path=response.wsgi_request.path):
+                for size in (32, 192):
+                    url = static(f'icons/wms-{size}.png')
+                    self.assertContains(
+                        response,
+                        f'<link rel="icon" type="image/png" sizes="{size}x{size}" href="{url}">',
+                        html=True,
+                    )
+
     def test_desktop_and_mobile_pages_request_versioned_assets(self):
         desktop_css = 'css/styles.css'
         mobile_css = 'mobile/mobile.css'
